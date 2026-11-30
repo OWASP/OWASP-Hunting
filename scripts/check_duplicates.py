@@ -8,7 +8,9 @@ import difflib
 import html
 import json
 import os
+import random
 import re
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -24,6 +26,11 @@ from typing import Dict, Iterable, List, Optional, Tuple
 COMMENT_PREFIXES = ("# ", "##", "#\t")
 TEXT_FILE_SIZE_LIMIT = 2 * 1024 * 1024
 PAYLOAD_FILE_SUFFIX = ".txt"
+# Retry transient GitHub API failures (5xx, secondary rate limits) a few times.
+# The per-wait cap keeps the worst case well inside the job's 10-minute timeout.
+API_MAX_ATTEMPTS = 4
+API_BACKOFF_BASE_SECONDS = 2.0
+API_MAX_RETRY_WAIT_SECONDS = 60.0
 
 
 @dataclass(frozen=True)
@@ -176,17 +183,59 @@ class GithubApiError(RuntimeError):
         self.status_code = status_code
 
 
+def retry_delay(exc: urllib.error.HTTPError, attempt: int) -> Optional[float]:
+    """Return seconds to wait before retrying, or None if the error is not transient."""
+    headers = exc.headers or {}
+    retry_after = headers.get("Retry-After")
+    rate_limited = headers.get("X-RateLimit-Remaining") == "0"
+    transient = exc.code >= 500 or exc.code == 429 or (exc.code == 403 and (retry_after or rate_limited))
+    if not transient:
+        return None
+    if retry_after:
+        try:
+            delay = float(retry_after)
+        except ValueError:
+            return None
+    elif rate_limited and headers.get("X-RateLimit-Reset"):
+        try:
+            delay = float(headers["X-RateLimit-Reset"]) - time.time()
+        except ValueError:
+            return None
+    else:
+        delay = API_BACKOFF_BASE_SECONDS * 2 ** (attempt - 1) + random.uniform(0, 1)
+    if delay > API_MAX_RETRY_WAIT_SECONDS:
+        return None
+    return max(delay, 0.0)
+
+
+def open_with_retry(req: urllib.request.Request, url: str) -> str:
+    attempt = 1
+    while True:
+        try:
+            with urllib.request.urlopen(req, timeout=30) as response:
+                return response.read().decode("utf-8")
+        except urllib.error.HTTPError as exc:
+            body = exc.read().decode("utf-8", errors="replace")
+            delay = retry_delay(exc, attempt)
+            if delay is None:
+                raise GithubApiError(exc.code, f"GitHub API request failed ({exc.code}) for {url}: {body}") from exc
+            if attempt >= API_MAX_ATTEMPTS:
+                raise GithubApiError(
+                    exc.code,
+                    f"GitHub API request failed ({exc.code}) for {url} after {attempt} attempts: {body}",
+                ) from exc
+            print(f"::warning::GitHub API returned {exc.code} for {url}; retrying in {delay:.1f}s "
+                  f"(attempt {attempt + 1} of {API_MAX_ATTEMPTS})")
+            time.sleep(delay)
+            attempt += 1
+
+
 def api_request(url: str, token: str) -> dict:
     req = urllib.request.Request(url)
     req.add_header("Accept", "application/vnd.github+json")
     req.add_header("Authorization", "Bearer " + token)
     req.add_header("X-GitHub-Api-Version", "2022-11-28")
-    try:
-        with urllib.request.urlopen(req, timeout=30) as response:
-            return json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        body = exc.read().decode("utf-8", errors="replace")
-        raise GithubApiError(exc.code, f"GitHub API request failed ({exc.code}) for {url}: {body}") from exc
+    return json.loads(open_with_retry(req, url))
 
 
 def api_mutate_request(url: str, token: str, method: str, payload: dict) -> dict:
@@ -196,13 +245,8 @@ def api_mutate_request(url: str, token: str, method: str, payload: dict) -> dict
     req.add_header("Authorization", "Bearer " + token)
     req.add_header("X-GitHub-Api-Version", "2022-11-28")
     req.add_header("Content-Type", "application/json")
-    try:
-        with urllib.request.urlopen(req, timeout=30) as response:
-            body = response.read().decode("utf-8")
-            return json.loads(body) if body else {}
-    except urllib.error.HTTPError as exc:
-        body = exc.read().decode("utf-8", errors="replace")
-        raise GithubApiError(exc.code, f"GitHub API request failed ({exc.code}) for {url}: {body}") from exc
+    body = open_with_retry(req, url)
+    return json.loads(body) if body else {}
 
 
 def paginated_request(url: str, token: str) -> List[dict]:
