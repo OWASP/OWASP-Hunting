@@ -57,4 +57,7 @@ jobs:
       - name: Test main-branch template policy
         if: github.event_name == 'push' || github.event.pull_request.base.ref == 'main'
         run: node --test scripts/test_pr_template.cjs
+      - name: Test manual PR build policy
+        if: github.event_name == 'push' || github.event.pull_request.base.ref == 'main'
+        run: node --test scripts/test_manual_pr_build.cjs
       - run: python -m unittest discover -s scripts -p 'test_*.py' -v

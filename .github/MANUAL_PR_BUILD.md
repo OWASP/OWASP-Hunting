@@ -52,4 +52,4 @@ The status is attached to the exact PR head SHA selected at the start, including
 node --test scripts/test_manual_pr_build.cjs
 ```
 
-Tests cover comment parsing, manual dispatch, trusted base CODEOWNERS, repository permissions, unauthorized requests and reruns, changed comments, immutable commit selection, and result reporting, including PR comments, rerun deduplication, and spoofed-marker handling. Preparation also runs these tests before selecting a PR.
+Tests cover comment parsing, manual dispatch, trusted base CODEOWNERS, repository permissions, unauthorized requests and reruns, changed comments, immutable commit selection, and result reporting, including PR comments, rerun deduplication, and spoofed-marker handling. They also run in the `Duplicate checker tests` workflow on PRs to `main`, and preparation runs them again before selecting a PR.
