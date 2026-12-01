@@ -1,14 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Check, Copy, Search, TriangleAlert, X } from "lucide-react";
 import { SITE_CONFIG } from "@/lib/navigation";
 import { copyText } from "@/lib/copy-text";
 import { loadChunk } from "@/lib/payload-client";
 import { groupJumps, groupSlug } from "@/lib/payload-groups";
-import { parseQuery, searchFile, sortHits } from "@/lib/payload-search";
+import { normalizeSearchQuery, parseQuery, resolveUrlQuerySync, searchFile, sortHits } from "@/lib/payload-search";
 import type { Hit } from "@/lib/payload-search";
 import type { CategorySummary } from "@/lib/payload-types";
 import { HighlightedText } from "./HighlightedText";
@@ -32,6 +33,19 @@ const PAGE = 100;
 const CONCURRENCY = 6;
 const n = (value: number) => new Intl.NumberFormat("en-US").format(value);
 
+function SearchQuerySync({ onUrlQuery }: { onUrlQuery: (query: string) => void }) {
+  const searchParams = useSearchParams();
+  const urlQuery = searchParams.get("q") ?? "";
+
+  // Defer notification so state updates never run synchronously inside the effect body.
+  useEffect(() => {
+    const id = window.setTimeout(() => onUrlQuery(urlQuery), 0);
+    return () => window.clearTimeout(id);
+  }, [urlQuery, onUrlQuery]);
+
+  return null;
+}
+
 export function PayloadLibrary({ categories, groups }: Props) {
   const basePath = SITE_CONFIG.basePath;
   const [query, setQuery] = useState("");
@@ -44,6 +58,7 @@ export function PayloadLibrary({ categories, groups }: Props) {
   const token = useRef(0);
   const debounce = useRef<number | null>(null);
   const feedbackTimer = useRef<number | null>(null);
+  const syncedUrlQuery = useRef<string | null>(null);
 
   const order = useMemo(() => new Map(categories.map((c, i) => [c.slug, i])), [categories]);
   const parsed = useMemo(() => parseQuery(query), [query]);
@@ -52,10 +67,15 @@ export function PayloadLibrary({ categories, groups }: Props) {
     async (text: string) => {
       const mine = ++token.current;
       const q = parseQuery(text);
+      const normalized = normalizeSearchQuery(text);
+      syncedUrlQuery.current = normalized;
       const url = new URL(window.location.href);
-      if (text.trim()) url.searchParams.set("q", text.trim());
-      else url.searchParams.delete("q");
-      window.history.replaceState(null, "", url);
+      const existingParam = url.searchParams.get("q") ?? "";
+      if (existingParam !== normalized) {
+        if (normalized) url.searchParams.set("q", normalized);
+        else url.searchParams.delete("q");
+        window.history.replaceState(null, "", url);
+      }
 
       if (!q.searchable) {
         setSearch({ status: "idle" });
@@ -103,22 +123,30 @@ export function PayloadLibrary({ categories, groups }: Props) {
   };
 
   const clear = () => {
+    if (debounce.current) window.clearTimeout(debounce.current);
     setQuery("");
     token.current += 1;
     void runSearch("");
     inputRef.current?.focus();
   };
 
-  // Restore a shared search from ?q=, deferred so state is not set during the effect itself.
-  useEffect(() => {
-    const initial = new URLSearchParams(window.location.search).get("q");
-    if (!initial) return;
-    const id = window.setTimeout(() => {
-      setQuery(initial);
-      void runSearch(initial);
-    }, 0);
-    return () => window.clearTimeout(id);
-  }, [runSearch]);
+  const syncFromUrl = useCallback(
+    (rawUrlQuery: string) => {
+      const next = resolveUrlQuerySync(syncedUrlQuery.current, rawUrlQuery);
+      syncedUrlQuery.current = next.nextSynced;
+      if (next.action === "noop") return;
+      if (debounce.current) window.clearTimeout(debounce.current);
+      if (next.action === "clear") {
+        token.current += 1;
+        setQuery("");
+        void runSearch("");
+        return;
+      }
+      setQuery(next.query);
+      void runSearch(next.query);
+    },
+    [runSearch],
+  );
 
   useEffect(
     () => () => {
@@ -180,6 +208,9 @@ export function PayloadLibrary({ categories, groups }: Props) {
 
   return (
     <>
+      <Suspense fallback={null}>
+        <SearchQuerySync onUrlQuery={syncFromUrl} />
+      </Suspense>
       <div className={styles.searchWrap} role="search">
         <label className={styles.searchLabel} htmlFor="payload-search">
           Search all payloads
