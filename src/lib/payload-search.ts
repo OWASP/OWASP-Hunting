@@ -9,6 +9,35 @@ import type { ChunkFile } from "./payload-types";
 
 export const MIN_QUERY_LENGTH = 2;
 
+export function normalizeSearchQuery(input: string): string {
+  return input.trim();
+}
+
+export interface UrlQuerySyncAction {
+  action: "noop" | "search" | "clear";
+  query: string;
+  nextSynced: string;
+}
+
+/**
+ * Decide how PayloadLibrary should react to an observed `?q=` parameter from
+ * the router, avoiding duplicate searches when the component itself updated the URL.
+ */
+export function resolveUrlQuerySync(lastSynced: string | null, rawUrlQuery: string): UrlQuerySyncAction {
+  const query = normalizeSearchQuery(rawUrlQuery);
+  if (lastSynced === null) {
+    if (!query) return { action: "noop", query: "", nextSynced: "" };
+    return { action: "search", query, nextSynced: query };
+  }
+  if (query === lastSynced) {
+    return { action: "noop", query, nextSynced: lastSynced };
+  }
+  if (!query) {
+    return { action: "clear", query: "", nextSynced: "" };
+  }
+  return { action: "search", query, nextSynced: query };
+}
+
 export interface ParsedQuery {
   terms: string[];
   /** True when the query is long enough to search for. */
