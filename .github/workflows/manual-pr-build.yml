@@ -35,7 +35,7 @@ jobs:
       pr_number: ${{ steps.pr.outputs.pr_number }}
     steps:
       - name: Check out trusted workflow code
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.workflow_sha }}
           persist-credentials: false
@@ -47,7 +47,7 @@ jobs:
         run: node --test scripts/test_manual_pr_build.cjs
       - name: Resolve PR and mark build pending
         id: pr
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           PR_NUMBER: ${{ inputs.pr_number }}
           BUILD_OPERATOR_REF: ${{ github.workflow_sha }}
@@ -72,13 +72,13 @@ jobs:
       NEXT_TELEMETRY_DISABLED: '1'
     steps:
       - name: Check out trusted authorization code
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.workflow_sha }}
           path: automation
           persist-credentials: false
       - name: Recheck CODEOWNERS and rerun caller
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           PR_NUMBER: ${{ needs.prepare.outputs.pr_number }}
           BUILD_OPERATOR_REF: ${{ github.workflow_sha }}
@@ -86,13 +86,13 @@ jobs:
           script: |
             await require('./automation/scripts/manual_pr_build.cjs').authorize({ github, context });
       - name: Check out exact PR commit
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ needs.prepare.outputs.head_sha }}
           path: candidate
           persist-credentials: false
       - name: Set up Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '22'
       - name: Install locked dependencies
@@ -118,12 +118,12 @@ jobs:
       statuses: write
     steps:
       - name: Check out trusted reporting code
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.workflow_sha }}
           persist-credentials: false
       - name: Publish PR status and result comment
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           PR_NUMBER: ${{ needs.prepare.outputs.pr_number }}
           PR_HEAD_SHA: ${{ needs.prepare.outputs.head_sha }}
