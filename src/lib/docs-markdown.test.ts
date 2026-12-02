@@ -48,9 +48,17 @@ test("renderMarkdown: keeps plain text with pipes when no separator row follows"
   assert.equal(html, "<p>Use a | b as an example.</p>");
 });
 
-test("renderMarkdown: neutralizes unsafe link schemes", () => {
-  const html = renderMarkdown("[click](javascript:alert(1))");
-  assert.equal(html, '<p><a href="#">click</a></p>');
+test("renderMarkdown: neutralizes unsafe link schemes while preserving relative and mailto links", () => {
+  assert.equal(renderMarkdown("[click](javascript:alert(1))"), '<p><a href="#">click</a></p>');
+  assert.equal(renderMarkdown("[data](data:text/html,hi)"), '<p><a href="#">data</a></p>');
+  assert.equal(renderMarkdown("[proto](//evil.example)"), '<p><a href="#">proto</a></p>');
+  assert.equal(renderMarkdown("[x](docs/usage)"), '<p><a href="docs/usage">x</a></p>');
+  assert.equal(renderMarkdown("[y](mailto:a@b.c)"), '<p><a href="mailto:a@b.c">y</a></p>');
+});
+
+test("renderMarkdown: preserves literal $ replacement sequences inside inline code spans", () => {
+  const html = renderMarkdown("Match `$&`, `$$`, and `$'` literally.");
+  assert.equal(html, "<p>Match <code>$&amp;</code>, <code>$$</code>, and <code>$'</code> literally.</p>");
 });
 
 test("extractHeadings and renderMarkdown: skip fenced code blocks and match IDs with &", () => {

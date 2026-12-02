@@ -23,15 +23,25 @@ function escapeAttr(text: string): string {
 
 function sanitizeHref(rawHref: string, basePath: string): string {
   const trimmed = rawHref.trim();
-  if (!trimmed) return "#";
-  if (trimmed.startsWith("/")) {
-    return trimmed.startsWith("//") ? "#" : `${basePath}${trimmed}`;
-  }
+  if (!trimmed || trimmed.startsWith("//")) return "#";
+  if (trimmed.startsWith("/")) return `${basePath}${trimmed}`;
+  if (trimmed.startsWith("#")) return trimmed;
+
   const lower = trimmed.toLowerCase();
-  if (lower.startsWith("http://") || lower.startsWith("https://") || lower.startsWith("#")) {
+  if (
+    lower.startsWith("http://") ||
+    lower.startsWith("https://") ||
+    (lower.startsWith("mailto:") && trimmed.length > "mailto:".length)
+  ) {
     return trimmed;
   }
-  return "#";
+
+  // Reject other explicit URI schemes (e.g. javascript:, data:) while keeping relative paths.
+  const beforeDelimiter = trimmed.split(/[/?#]/, 1)[0];
+  if (beforeDelimiter.includes(":")) {
+    return "#";
+  }
+  return trimmed;
 }
 
 export function slugify(text: string): string {
@@ -110,7 +120,7 @@ function formatInline(text: string, basePath: string): string {
     .replace(/\*(.+?)\*/g, "<em>$1</em>");
 
   codeSpans.forEach((snippet, idx) => {
-    html = html.replace(`\u0000CODE${idx}\u0000`, snippet);
+    html = html.replace(`\u0000CODE${idx}\u0000`, () => snippet);
   });
 
   return html;
