@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
-const { validate, run } = require('./pr_template.cjs');
+const { validate, run, isDependabot } = require('./pr_template.cjs');
 
 const template = fs.readFileSync(path.join(__dirname, '../.github/PULL_REQUEST_TEMPLATE.md'), 'utf8');
 function complete(ai = false) {
@@ -166,6 +166,48 @@ test('does not request a self-review, duplicate review, or repeat a completed re
     await run(h);
     assert.ok(!h.calls.some(([name]) => name === 'request'));
   }
+});
+
+const dependabotPr = {
+  user: { login: 'dependabot[bot]', type: 'Bot', id: 49699333 },
+  head: { sha: 'head', ref: 'dependabot/github_actions/github-actions-b170551405', repo: { full_name: 'OWASP/OWASP-Hunting' } },
+};
+
+test('Dependabot PRs pass without the contributor template, with no comment, and still get a reviewer', async () => {
+  for (const body of ['', 'Bumps the github-actions group with 5 updates.']) {
+    const h = harness(body, dependabotPr);
+    await run(h);
+    assert.ok(!h.calls.some(([name]) => name === 'failed'));
+    assert.ok(!h.calls.some(([name]) => ['create', 'update'].includes(name)));
+    assert.deepEqual(h.calls.find(([name]) => name === 'request')[1].reviewers, ['0x5t4l1n']);
+    assert.ok(h.calls.some(([name, message]) => name === 'info' && /skipped for Dependabot/.test(message)));
+  }
+});
+
+test('Dependabot read-only preflight also passes without a description', async () => {
+  const h = harness('', dependabotPr);
+  await run({ ...h, report: false });
+  assert.ok(!h.calls.some(([name]) => name === 'failed'));
+  assert.ok(h.calls.every(([name]) => ['get', 'info'].includes(name)));
+});
+
+test('only the real Dependabot account on a branch in this repository is exempt', async () => {
+  const lookalikes = [
+    { user: { login: 'dependabot[bot]', type: 'Bot', id: 1 } },
+    { user: { login: 'dependabot[bot]', type: 'User', id: 49699333 } },
+    { user: { login: 'dependabot', type: 'User', id: 49699333 } },
+    { head: { ...dependabotPr.head, repo: { full_name: 'someone/OWASP-Hunting' } } },
+    { head: { ...dependabotPr.head, ref: 'feature/bump' } },
+    { head: { sha: 'head', ref: 'dependabot/x' } },
+  ];
+  for (const override of lookalikes) {
+    const pr = { ...dependabotPr, ...override };
+    assert.equal(isDependabot(pr, 'OWASP', 'OWASP-Hunting'), false);
+    const h = harness('', pr);
+    await run(h);
+    assert.ok(h.calls.some(([name]) => name === 'failed'), 'an empty description must still fail');
+  }
+  assert.equal(isDependabot(dependabotPr, 'OWASP', 'OWASP-Hunting'), true);
 });
 
 test('obsolete runs do not write or allow downstream checks', async () => {
