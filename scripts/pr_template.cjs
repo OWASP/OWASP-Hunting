@@ -101,6 +101,15 @@ function commentBody(errors, templateURL) {
     : `${MARKER}\n### PR template check passed\n\nThe description has all required sections and confirmations. Automated checks can now run. Non-draft PRs can be sent for review.`;
 }
 
+// Dependabot writes its own PR descriptions, so the contributor template does not apply to it.
+// Match the real account (login, type and numeric id) and a branch inside this repository, so a
+// user or fork that only borrows the name does not skip the check.
+const DEPENDABOT_ID = 49699333;
+function isDependabot(pr, owner, repo) {
+  return pr.user?.login === 'dependabot[bot]' && pr.user?.type === 'Bot' && pr.user?.id === DEPENDABOT_ID &&
+    pr.head?.repo?.full_name === `${owner}/${repo}` && String(pr.head?.ref ?? '').startsWith('dependabot/');
+}
+
 async function run({ github, context, core, report = true, templatePath = '.github/PULL_REQUEST_TEMPLATE.md' }) {
   const { owner, repo } = context.repo;
   const pull_number = context.payload.pull_request.number;
@@ -111,17 +120,21 @@ async function run({ github, context, core, report = true, templatePath = '.gith
     core.setFailed('PR state changed; use the check for its latest revision.');
     return;
   }
-  const errors = validate(pr.body, fs.readFileSync(templatePath, 'utf8'));
+  const exempt = isDependabot(pr, owner, repo);
+  const errors = exempt ? [] : validate(pr.body, fs.readFileSync(templatePath, 'utf8'));
   if (report) {
     const issue_number = pull_number;
-    const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number, per_page: 100 });
-    const existing = comments.find(comment => comment.user?.login === 'github-actions[bot]' &&
-      comment.user?.type === 'Bot' && comment.body?.startsWith(MARKER));
-    const body = commentBody(errors, `https://github.com/${owner}/${repo}/blob/main/.github/PULL_REQUEST_TEMPLATE.md`);
-    if (existing && existing.body !== body) {
-      await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
-    } else if (!existing && errors.length) {
-      await github.rest.issues.createComment({ owner, repo, issue_number, body });
+    // No template comment on Dependabot PRs: there is nothing for a bot to correct.
+    if (!exempt) {
+      const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number, per_page: 100 });
+      const existing = comments.find(comment => comment.user?.login === 'github-actions[bot]' &&
+        comment.user?.type === 'Bot' && comment.body?.startsWith(MARKER));
+      const body = commentBody(errors, `https://github.com/${owner}/${repo}/blob/main/.github/PULL_REQUEST_TEMPLATE.md`);
+      if (existing && existing.body !== body) {
+        await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+      } else if (!existing && errors.length) {
+        await github.rest.issues.createComment({ owner, repo, issue_number, body });
+      }
     }
     const reviewers = JSON.parse(fs.readFileSync('.github/pr-reviewers.json', 'utf8'));
     const requested = new Set(pr.requested_reviewers.map(user => user.login.toLowerCase()));
@@ -138,7 +151,7 @@ async function run({ github, context, core, report = true, templatePath = '.gith
     }
   }
   if (errors.length) core.setFailed(errors.join('\n'));
-  else core.info('PR template check passed.');
+  else core.info(exempt ? 'PR template check skipped for Dependabot.' : 'PR template check passed.');
 }
 
-module.exports = { validate, commentBody, run };
+module.exports = { validate, commentBody, run, isDependabot };

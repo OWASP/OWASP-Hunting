@@ -17,6 +17,14 @@ pending or completed reviews are not requested repeatedly. If a description
 becomes invalid, pending requests for configured reviewers are removed; existing
 reviews and notifications cannot be erased.
 
+**Dependabot is exempt.** Dependabot writes its own descriptions, so the contributor
+template does not apply to it. `PR template format` and the test preflight report
+success for a PR whose author is the real `dependabot[bot]` account (login, type `Bot`
+and numeric id `49699333`) from a `dependabot/` branch in this repository; a user, a
+look-alike name or a fork does not qualify. No template comment is posted. Every other
+check, including duplicates, labels, branch direction and tests, still runs, and the
+configured reviewer is still requested. Required approvals are not affected.
+
 The validator necessarily runs even when the description is invalid. The test
 workflow has its own read-only preflight because tests execute PR code and must
 remain on the unprivileged `pull_request` event. Both validation jobs check out protected `main` for the validator, canonical
