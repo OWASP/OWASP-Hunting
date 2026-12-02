@@ -226,5 +226,6 @@ test('both format-check jobs load trusted main rather than the PR base or head',
 test('candidate template tests run only where main owns the policy files', () => {
   const workflow = fs.readFileSync(path.join(__dirname, '../.github/workflows/checker-tests.yml'), 'utf8');
   assert.match(workflow, /name: Test main-branch template policy\n\s+if: github.event_name == 'push' \|\| github.event.pull_request.base.ref == 'main'\n\s+run: node --test scripts\/test_pr_template.cjs/);
+  assert.match(workflow, /name: Test manual PR build policy\n\s+if: github.event_name == 'push' \|\| github.event.pull_request.base.ref == 'main'\n\s+run: node --test scripts\/test_manual_pr_build.cjs/);
   assert.match(workflow, /run: python -m unittest discover/);
 });

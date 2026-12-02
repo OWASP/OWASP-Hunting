@@ -1,12 +1,33 @@
 """Offline regression tests; never execute payloads or call GitHub."""
 import base64
 import binascii
+import io
 import tempfile
 import unittest
+import urllib.error
+from email.message import Message
 from pathlib import Path
 from unittest.mock import patch
 
 import check_duplicates as checker
+
+
+API_URL = "https://api.test/x"
+
+
+def http_error(code, headers=None):
+    hdrs = Message()
+    for name, value in (headers or {}).items():
+        hdrs[name] = value
+    return urllib.error.HTTPError(API_URL, code, "error", hdrs, io.BytesIO(b"boom"))
+
+
+class FakeResponse(io.BytesIO):
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        self.close()
 
 
 class DuplicateCheckTests(unittest.TestCase):
@@ -236,6 +257,35 @@ class DuplicateCheckTests(unittest.TestCase):
              patch("builtins.print") as output:
             checker.upsert_pr_comment("api", "repo", 1, "token", "result")
             self.assertIn("Could not post PR comment", output.call_args.args[0])
+
+    def test_api_request_retries_transient_502(self):
+        with patch.object(checker.urllib.request, "urlopen",
+                          side_effect=[http_error(502), FakeResponse(b'{"ok": true}')]) as urlopen, \
+             patch.object(checker.time, "sleep") as sleep, patch("builtins.print"):
+            self.assertEqual(checker.api_request(API_URL, "token"), {"ok": True})
+        self.assertEqual(urlopen.call_count, 2)
+        sleep.assert_called_once()
+
+    def test_api_request_gives_up_after_attempt_limit(self):
+        errors = [http_error(403, {"Retry-After": "1"}) for _ in range(checker.API_MAX_ATTEMPTS)]
+        with patch.object(checker.urllib.request, "urlopen", side_effect=errors) as urlopen, \
+             patch.object(checker.time, "sleep") as sleep, patch("builtins.print"):
+            with self.assertRaisesRegex(checker.GithubApiError, r"\(403\) for https://api\.test/x after 4 attempts: boom"):
+                checker.api_request(API_URL, "token")
+        self.assertEqual(urlopen.call_count, checker.API_MAX_ATTEMPTS)
+        self.assertTrue(all(call.args == (1.0,) for call in sleep.call_args_list))
+
+    def test_api_request_does_not_retry_permanent_errors(self):
+        for code in (401, 403, 404, 422):
+            with self.subTest(code=code), \
+                 patch.object(checker.urllib.request, "urlopen", side_effect=[http_error(code)]) as urlopen, \
+                 patch.object(checker.time, "sleep") as sleep:
+                with self.assertRaises(checker.GithubApiError) as raised:
+                    checker.api_request(API_URL, "token")
+                self.assertEqual(str(raised.exception),
+                                 f"GitHub API request failed ({code}) for {API_URL}: boom")
+                self.assertEqual(urlopen.call_count, 1)
+                sleep.assert_not_called()
 
 
 if __name__ == "__main__":
