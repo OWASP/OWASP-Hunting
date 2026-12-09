@@ -3,7 +3,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![Discord](https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&logoColor=white)](https://discord.gg/dgaDBJcWbG)
 
-Version: **1.0.1** | [Changelog](./CHANGELOG.md)
+Version: **1.0.3** | [Changelog](./CHANGELOG.md)
 
 An open-source security testing and vulnerability research reference for security researchers, penetration testers, bug bounty hunters, and developers. [OWASP repository](https://github.com/OWASP/OWASP-Hunting).
 
