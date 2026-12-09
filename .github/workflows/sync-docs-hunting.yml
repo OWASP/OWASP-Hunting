@@ -27,12 +27,12 @@ jobs:
           fi
 
       - name: Check out OWASP website
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: Check out deployment mirror
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: th30d4y/docs-hunting
           ref: main
