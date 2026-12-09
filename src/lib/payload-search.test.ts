@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { highlight, isCommentLine, parseQuery, searchFile, sortHits } from "./payload-search.ts";
+import { highlight, isCommentLine, parseQuery, resolveUrlQuerySync, searchFile, sortHits } from "./payload-search.ts";
 import type { ChunkFile } from "./payload-types.ts";
 
 function file(content: string, sections: { label: string; line: number; entries: number }[] = []): ChunkFile {
@@ -80,4 +80,13 @@ test("hostile text is only ever data: highlight keeps markup characters as plain
   const segs = highlight(hostile, ["script"]);
   assert.equal(segs.map((s) => s.text).join(""), hostile);
   assert.ok(segs.every((s) => typeof s.text === "string" && typeof s.hit === "boolean"));
+});
+
+test("resolveUrlQuerySync: syncs initial ?q=, in-route navigations, clears, and skips self-echo", () => {
+  assert.deepEqual(resolveUrlQuerySync(null, ""), { action: "noop", query: "", nextSynced: "" });
+  assert.deepEqual(resolveUrlQuerySync(null, "  onerror  "), { action: "search", query: "onerror", nextSynced: "onerror" });
+  assert.deepEqual(resolveUrlQuerySync("", "onerror"), { action: "search", query: "onerror", nextSynced: "onerror" });
+  assert.deepEqual(resolveUrlQuerySync("onerror", "alert"), { action: "search", query: "alert", nextSynced: "alert" });
+  assert.deepEqual(resolveUrlQuerySync("alert", "alert"), { action: "noop", query: "alert", nextSynced: "alert" });
+  assert.deepEqual(resolveUrlQuerySync("alert", "  "), { action: "clear", query: "", nextSynced: "" });
 });
