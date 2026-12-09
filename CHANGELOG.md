@@ -6,6 +6,43 @@ otherwise maintained separately. Longer release notes are in `RELEASE_NOTES_v*.m
 
 ## [Unreleased]
 
+## [1.0.3] - 2026-12-09
+
+Full notes: [RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md). The collection has 65 categories, 85 payload and reference files and 10,751 payload entries.
+
+### Added
+
+- Official OWASP Hunting Discord community (https://discord.gg/dgaDBJcWbG), linked from the README (#167), with merged pull request notifications to `#github-activity` (#156).
+- GraphQL validation edge-case probes (#128).
+- Issue forms, a code of conduct and a security scope (#134).
+- Operator-only manual website build check for pull requests, requested with `/check-build`, with results posted in the pull request (#116, #117, #118, #125, #126, #149).
+- Weekly Dependabot updates for GitHub Actions on `main` and `website`, and for the website's npm packages (#147, #159).
+- Website: search match highlighting (#133), category group jump links (#132), copyable heading anchors (#130), print styles (#129), a System theme option (#123), back to top and a `/` search shortcut (#140).
+
+### Changed
+
+- The pull request template gate loads its trusted policy from `main`, runs on `website` too, and exempts Dependabot (#119, #120, #154, #166).
+- GitHub Actions are pinned to full commit SHAs (#122, #147) and updated (#153, #160, #161).
+- Website dependencies: Next.js 16.5, React 19.3, ESLint 10, `@types/node` 26 and others (#162, #164, #165).
+- CONTRIBUTING covers the Website label, maintenance paths and issue claiming (#109).
+- `VERSION` is now `1.0.3`.
+
+### Fixed
+
+- Removed accidental same-file duplicate payloads (#124).
+- Timing Attacks: removed a broken OWASP reference and replaced a dead link (#115, #97).
+- Duplicate checker retries transient GitHub API errors (#148).
+- Issue assignment commands no longer assign twice and tolerate extra whitespace (#110).
+- Website: search ranking for short queries and acronyms (#121) and `?q=` URL sync (#151); mobile menu scroll lock (#113); active sidebar page (#114); tablet sidebar (#131); WCAG 2.2 target size on reference links (#112); footer link targets (#140).
+
+### Security
+
+- Next.js upgraded from 16.4.1 to 16.4.6 for a security advisory (#152).
+
+### Contributors
+
+First contributions from [@rajverrr](https://github.com/rajverrr), [@rahulsjha](https://github.com/rahulsjha), [@anshurajbisoyi98-ctrl](https://github.com/anshurajbisoyi98-ctrl), [@GandotraDiya](https://github.com/GandotraDiya) and [@Hamsiny-C](https://github.com/Hamsiny-C); maintainer [@0x5t4l1n](https://github.com/0x5t4l1n); and Dependabot. AI assistance is disclosed in each pull request; Claude Code (Claude Opus 5.5) assisted with this release documentation.
+
 ## [1.0.2] - 2026-11-14
 
 Full notes: [RELEASE_NOTES_v1.0.2.md](RELEASE_NOTES_v1.0.2.md). The collection now has 65 categories, 85 payload and reference files and 10,802 payload entries.
