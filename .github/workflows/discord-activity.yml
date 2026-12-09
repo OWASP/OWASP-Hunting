@@ -1,0 +1,90 @@
+name: Discord merged PR notification
+
+# Posts a notice to the #github-activity channel on the OWASP Hunting Discord
+# server when a pull request is merged.
+#
+# Security notes:
+# - pull_request_target is used so the DISCORD_ACTIVITY_WEBHOOK secret is
+#   available for PRs from forks. This workflow never checks out or runs PR
+#   code: it only reads fields from the event payload.
+# - The GITHUB_TOKEN gets no permissions.
+# - Untrusted values (PR title, usernames, branch names) are passed through
+#   environment variables and encoded by jq, never interpolated into the
+#   shell script. Discord mentions are disabled with allowed_mentions.
+
+on:
+  pull_request_target: # zizmor: ignore[dangerous-triggers] no PR code is checked out or run
+    types: [closed]
+
+permissions: {}
+
+concurrency:
+  group: discord-activity-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    name: Notify Discord
+    if: github.event.pull_request.merged == true && github.repository == 'OWASP/OWASP-Hunting'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Post merged pull request to Discord
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_ACTIVITY_WEBHOOK }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_AUTHOR_URL: ${{ github.event.pull_request.user.html_url }}
+          PR_MERGED_BY: ${{ github.event.pull_request.merged_by.login }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          MERGED_AT: ${{ github.event.pull_request.merged_at }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${DISCORD_WEBHOOK}" ]; then
+            echo "::warning::DISCORD_ACTIVITY_WEBHOOK is not set; skipping Discord notification."
+            exit 0
+          fi
+
+          merged_epoch="$(date -u -d "${MERGED_AT}" +%s)"
+
+          payload="$(jq -n \
+            --arg title "${PR_TITLE}" \
+            --arg number "${PR_NUMBER}" \
+            --arg url "${PR_URL}" \
+            --arg author "${PR_AUTHOR}" \
+            --arg author_url "${PR_AUTHOR_URL}" \
+            --arg merged_by "${PR_MERGED_BY}" \
+            --arg base "${BASE_REF}" \
+            --arg merged_at "${MERGED_AT}" \
+            --arg merged_epoch "${merged_epoch}" \
+            '{
+              username: "OWASP Hunting • Activity",
+              allowed_mentions: { parse: [] },
+              embeds: [{
+                title: ("Merged #" + $number + ": " + $title)[0:256],
+                url: $url,
+                color: 10711543,
+                author: { name: $author[0:256], url: $author_url },
+                fields: [
+                  { name: "Contributor", value: ("`" + ($author | gsub("`"; "")) + "`"), inline: true },
+                  { name: "Merged by", value: ("`" + ($merged_by | gsub("`"; "")) + "`"), inline: true },
+                  { name: "Target branch", value: ("`" + ($base | gsub("`"; ""))[0:100] + "`"), inline: true },
+                  { name: "Merged at", value: ("<t:" + $merged_epoch + ":F>"), inline: false },
+                  { name: "Pull request", value: $url, inline: false }
+                ],
+                footer: { text: "OWASP/OWASP-Hunting" },
+                timestamp: $merged_at
+              }]
+            }')"
+
+          curl --silent --show-error --fail-with-body \
+            --retry 3 --retry-delay 5 --max-time 30 \
+            -H "Content-Type: application/json" \
+            --data-binary "${payload}" \
+            "${DISCORD_WEBHOOK}?wait=true" > /dev/null
+
+          echo "Posted merged PR #${PR_NUMBER} to Discord."
