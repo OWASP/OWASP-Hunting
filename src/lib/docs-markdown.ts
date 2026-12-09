@@ -113,7 +113,8 @@ function formatInline(text: string, basePath: string): string {
 
   let html = escapeHtml(withPlaceholders)
     .replace(/\[([^\]]+)\]\(((?:[^()\s]+|\([^()\s]*\))+)\)/g, (_, label: string, href: string) => {
-      const safeHref = escapeAttr(sanitizeHref(href, basePath));
+      // href is already HTML-escaped above, so only double quotes need escaping for the attribute.
+      const safeHref = sanitizeHref(href, basePath).replace(/"/g, "&quot;");
       return `<a href="${safeHref}">${label}</a>`;
     })
     .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")

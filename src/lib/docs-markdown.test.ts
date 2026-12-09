@@ -56,6 +56,14 @@ test("renderMarkdown: neutralizes unsafe link schemes while preserving relative 
   assert.equal(renderMarkdown("[y](mailto:a@b.c)"), '<p><a href="mailto:a@b.c">y</a></p>');
 });
 
+test("renderMarkdown: preserves query ampersands in links without double-escaping", () => {
+  assert.equal(renderMarkdown("[q](https://a.com/?x=1&y=2)"), '<p><a href="https://a.com/?x=1&amp;y=2">q</a></p>');
+  assert.equal(
+    renderMarkdown("[m](mailto:a@b.c?subject=a&body=b)"),
+    '<p><a href="mailto:a@b.c?subject=a&amp;body=b">m</a></p>',
+  );
+});
+
 test("renderMarkdown: preserves literal $ replacement sequences inside inline code spans", () => {
   const html = renderMarkdown("Match `$&`, `$$`, and `$'` literally.");
   assert.equal(html, "<p>Match <code>$&amp;</code>, <code>$$</code>, and <code>$'</code> literally.</p>");
