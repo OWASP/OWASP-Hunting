@@ -1,0 +1,279 @@
+name: Discord release notes
+
+# Posts the full release notes of every published release to the #releases
+# channel on the OWASP Hunting Discord server, through the "OWASP Hunting •
+# Releases" webhook stored in the DISCORD_RELEASES_WEBHOOK secret.
+#
+# - Markdown tables, which Discord does not render, become bullet lists, and
+#   #123 references become links. Long notes are split across messages to stay
+#   within Discord's embed limits.
+# - Nothing is checked out or executed from the repository. Release fields
+#   are passed through environment variables, never interpolated into the
+#   script, and Discord mentions are disabled with allowed_mentions.
+# - Run it manually (Actions > Discord release notes > Run workflow) to
+#   repost an existing release, or with dry_run to preview the payload.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to post, for example v1.0.3
+        required: true
+        type: string
+      dry_run:
+        description: Print the Discord payload instead of posting it
+        required: false
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: discord-release-notes-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    name: Post release notes to Discord
+    if: github.repository == 'OWASP/OWASP-Hunting'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Post release notes to Discord
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_RELEASES_WEBHOOK }}
+          GITHUB_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          DRY_RUN: ${{ inputs.dry_run == true && 'true' || 'false' }}
+          REL_FROM_EVENT: ${{ github.event_name == 'release' && 'true' || 'false' }}
+          REL_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          REL_NAME: ${{ github.event.release.name }}
+          REL_URL: ${{ github.event.release.html_url }}
+          REL_BODY: ${{ github.event.release.body }}
+          REL_PRERELEASE: ${{ github.event.release.prerelease }}
+          REL_PUBLISHED_AT: ${{ github.event.release.published_at }}
+          REL_AUTHOR: ${{ github.event.release.author.login }}
+          REL_AUTHOR_URL: ${{ github.event.release.author.html_url }}
+          REL_AUTHOR_AVATAR: ${{ github.event.release.author.avatar_url }}
+        run: |
+          python3 -I - <<'PY'
+          import json
+          import os
+          import re
+          import sys
+          import time
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          REPO = os.environ.get("REPO", "OWASP/OWASP-Hunting")
+          DRY_RUN = os.environ.get("DRY_RUN") == "true"
+          WEBHOOK = os.environ.get("DISCORD_WEBHOOK", "")
+          COLOR = 3447003
+          DESC_LIMIT = 3800
+          MESSAGE_LIMIT = 5800
+
+
+          def github_release(tag):
+              url = "https://api.github.com/repos/%s/releases/tags/%s" % (
+                  REPO,
+                  urllib.parse.quote(tag, safe=""),
+              )
+              req = urllib.request.Request(url, headers={
+                  "Accept": "application/vnd.github+json",
+                  "Authorization": "Bearer " + os.environ["GITHUB_TOKEN"],
+                  "User-Agent": "discord-release-notes",
+              })
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  return json.load(resp)
+
+
+          def load_release():
+              tag = os.environ.get("REL_TAG", "").strip()
+              if os.environ.get("REL_FROM_EVENT") == "true":
+                  return {
+                      "name": os.environ.get("REL_NAME", ""),
+                      "tag_name": tag,
+                      "html_url": os.environ.get("REL_URL", ""),
+                      "body": os.environ.get("REL_BODY", ""),
+                      "prerelease": os.environ.get("REL_PRERELEASE") == "true",
+                      "published_at": os.environ.get("REL_PUBLISHED_AT", ""),
+                      "author": {
+                          "login": os.environ.get("REL_AUTHOR", ""),
+                          "html_url": os.environ.get("REL_AUTHOR_URL", ""),
+                          "avatar_url": os.environ.get("REL_AUTHOR_AVATAR", ""),
+                      },
+                  }
+              if not tag:
+                  sys.exit("No release tag given.")
+              return github_release(tag)
+
+
+          def link_refs(text):
+              # Link bare #123 references outside inline code and existing link text.
+              parts = re.split(r"(`[^`]*`)", text)
+              for i in range(0, len(parts), 2):
+                  parts[i] = re.sub(
+                      r"(?<![\w/\[&])#(\d+)\b",
+                      lambda m: "[#%s](https://github.com/%s/pull/%s)" % (m.group(1), REPO, m.group(1)),
+                      parts[i],
+                  )
+              return "".join(parts)
+
+
+          def flush_table(rows, out):
+              # Discord does not render Markdown tables: turn rows into bullets and drop the header.
+              cells = [[c.strip() for c in r.strip().strip("|").split("|")] for r in rows]
+              if len(cells) >= 2 and all(re.fullmatch(r":?-+:?", c) for c in cells[1] if c):
+                  cells = cells[2:]
+              for row in cells:
+                  row = [c for c in row if c]
+                  if row:
+                      out.append("• " + " — ".join(row))
+
+
+          def to_sections(body):
+              body = re.sub(r"<!--.*?-->", "", body.replace("\r\n", "\n"), flags=re.S)
+              sections = [["", []]]
+              table = []
+              for line in body.split("\n"):
+                  out = sections[-1][1]
+                  if line.lstrip().startswith("|"):
+                      table.append(line)
+                      continue
+                  if table:
+                      flush_table(table, out)
+                      table = []
+                  m = re.match(r"^(#{1,2})\s+(.*)$", line)
+                  if m:
+                      sections.append([m.group(2).strip(), []])
+                      continue
+                  m = re.match(r"^#{3,6}\s+(.*)$", line)
+                  if m:
+                      out.append("**%s**" % m.group(1).strip())
+                      continue
+                  out.append(line)
+              if table:
+                  flush_table(table, sections[-1][1])
+              result = []
+              for heading, lines in sections:
+                  text = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+                  if heading or text:
+                      text = link_refs(text)
+                      result.append(("### %s\n%s" % (heading, text)).strip() if heading else text)
+              return result
+
+
+          def split_long(text, limit):
+              chunks, cur = [], ""
+              for line in text.split("\n"):
+                  while len(line) > limit:
+                      if cur:
+                          chunks.append(cur)
+                          cur = ""
+                      chunks.append(line[:limit])
+                      line = line[limit:]
+                  candidate = (cur + "\n" + line) if cur else line
+                  if len(candidate) > limit:
+                      chunks.append(cur)
+                      cur = line
+                  else:
+                      cur = candidate
+              if cur:
+                  chunks.append(cur)
+              return chunks
+
+
+          def build_messages(rel):
+              pieces = []
+              for section in to_sections(rel.get("body") or ""):
+                  pieces.extend(split_long(section, DESC_LIMIT))
+              descs, cur = [], ""
+              for p in pieces:
+                  candidate = (cur + "\n\n" + p) if cur else p
+                  if len(candidate) > DESC_LIMIT:
+                      descs.append(cur)
+                      cur = p
+                  else:
+                      cur = candidate
+              if cur or not descs:
+                  descs.append(cur or "No release notes were provided.")
+
+              name = rel.get("name") or rel.get("tag_name") or "New release"
+              label = "Pre-release" if rel.get("prerelease") else "Release"
+              embeds = [{"color": COLOR, "description": d} for d in descs]
+              author = rel.get("author") or {}
+              embeds[0]["title"] = ("🚀 %s: %s" % (label, name))[:256]
+              if rel.get("html_url"):
+                  embeds[0]["url"] = rel["html_url"]
+              if author.get("login"):
+                  embeds[0]["author"] = {"name": author["login"][:256]}
+                  for key, field in (("url", "html_url"), ("icon_url", "avatar_url")):
+                      if author.get(field):
+                          embeds[0]["author"][key] = author[field]
+              embeds[-1]["footer"] = {"text": "%s • %s" % (REPO, rel.get("tag_name") or "")}
+              if rel.get("published_at"):
+                  embeds[-1]["timestamp"] = rel["published_at"]
+
+              def size(e):
+                  return sum(len(e.get(k) or "") for k in ("title", "description")) + \
+                      len((e.get("author") or {}).get("name", "")) + len((e.get("footer") or {}).get("text", ""))
+
+              messages, cur, total = [], [], 0
+              for e in embeds:
+                  if cur and (total + size(e) > MESSAGE_LIMIT or len(cur) == 10):
+                      messages.append(cur)
+                      cur, total = [], 0
+                  cur.append(e)
+                  total += size(e)
+              messages.append(cur)
+              return [{
+                  "username": "OWASP Hunting • Releases",
+                  "allowed_mentions": {"parse": []},
+                  "embeds": m,
+              } for m in messages]
+
+
+          def post(payload):
+              data = json.dumps(payload).encode()
+              for attempt in range(5):
+                  req = urllib.request.Request(
+                      WEBHOOK + "?wait=true", data=data, method="POST",
+                      headers={"Content-Type": "application/json", "User-Agent": "discord-release-notes"},
+                  )
+                  try:
+                      with urllib.request.urlopen(req, timeout=30):
+                          return
+                  except urllib.error.HTTPError as err:
+                      if err.code == 429 or err.code >= 500:
+                          try:
+                              wait = float(json.load(err).get("retry_after", 2))
+                          except Exception:
+                              wait = 2
+                          time.sleep(min(wait, 30) + 1)
+                          continue
+                      sys.exit("Discord returned HTTP %d: %s" % (err.code, err.read()[:500].decode(errors="replace")))
+              sys.exit("Discord kept rate limiting the request.")
+
+
+          def main():
+              rel = load_release()
+              messages = build_messages(rel)
+              if DRY_RUN or not WEBHOOK:
+                  if not WEBHOOK and not DRY_RUN:
+                      print("::warning::DISCORD_RELEASES_WEBHOOK is not set; printing instead of posting.")
+                  print(json.dumps(messages, indent=2, ensure_ascii=False))
+                  return
+              for i, msg in enumerate(messages):
+                  post(msg)
+                  if i + 1 < len(messages):
+                      time.sleep(1)
+              print("Posted %s to Discord in %d message(s)." % (rel.get("tag_name"), len(messages)))
+
+
+          main()
+          PY
