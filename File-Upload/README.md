@@ -44,6 +44,30 @@ Test various file upload bypasses:
 - Lack of file size limits
 - No antivirus scanning
 
+## Local upload baseline (display-name fixtures)
+
+Document a local upload baseline using three small UTF-8 text files named `notes.txt`, `meeting notes.txt`, and `résumé.txt`. Give all three files the same short text so the check isolates filename handling.
+
+**Baseline files** (each contains the same short text):
+- `notes.txt`
+- `meeting notes.txt`
+- `résumé.txt`
+
+Shared content:
+```
+This is a display-name fixture for file-upload checks.
+```
+
+**Acceptance criteria**
+
+| # | Criterion |
+|---|-----------|
+| 1 | Upload the files to a local test application configured to accept plain text. |
+| 2 | The original name is preserved in display metadata, and each file receives a distinct server-generated storage identifier. |
+| 3 | Download each file through the application and verify its bytes match the original. |
+
+Because all three files contain identical bytes, any difference in handling can be attributed to the filename (spaces in `meeting notes.txt`, non-ASCII characters in `résumé.txt`) rather than the content.
+
 ## File Extensions to Test
 **Web Shells & RCE:**
 - PHP: `.php`, `.php3`, `.php4`, `.php5`, `.php7`, `.phtml`, `.phar`, `.phpt`, `.pgif`, `.pht`
