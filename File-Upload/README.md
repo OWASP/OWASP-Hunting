@@ -60,6 +60,22 @@ Test various file upload bypasses:
 **Server Config:**
 - `.htaccess`, `.htpasswd`, `.web.config`, `.conf`
 
+## Display-Name Baseline Fixtures
+Before testing bypasses, record how the application handles ordinary filenames. Create three small UTF-8 text files with identical content (for example `Upload fixture baseline.`) so only the filename differs:
+
+| Fixture | What it exercises |
+|---|---|
+| `notes.txt` | Plain ASCII name |
+| `meeting notes.txt` | Embedded space |
+| `résumé.txt` | Non-ASCII (UTF-8) characters |
+
+Upload each file to a local test application configured to accept `text/plain`, then verify:
+- The original name is preserved exactly in display metadata (listing, download `Content-Disposition`, API response).
+- Each upload gets a distinct server-generated storage identifier; the user-supplied name is not used as the storage path.
+- Downloading each file returns bytes identical to the original (compare SHA-256 hashes).
+
+Any deviation from this baseline, such as a mangled `résumé.txt`, a storage path that reuses the uploaded name, or changed bytes, is context for the bypass and path traversal tests above.
+
 ## Payloads
 See `file-upload-payloads.txt` for comprehensive payloads including:
 - Extension bypass techniques
