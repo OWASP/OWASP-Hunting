@@ -22,3 +22,32 @@ See `type-juggling-payloads.txt` for PHP and JavaScript juggling inputs and magi
 - [PHP manual: Type Comparison Tables](https://www.php.net/manual/en/types.comparisons.php)
 - [OWASP WSTG: Testing for Weak Password Policy and Authentication](https://owasp.org/www-project-web-security-testing-guide/)
 - [CWE-1025: Comparison Using Wrong Factors](https://cwe.mitre.org/data/definitions/1025.html)
+
+## Local Schema Check
+
+Verify strict field typing before testing juggling payloads. The script below validates a product-catalog schema whose `displayCode` field must be a string. `{"displayCode":"42"}` passes and stays a string after parsing; `{"displayCode":42}` produces a field-level type error because coercion is disabled.
+
+```python
+import json
+
+FIELD_TYPES = {'displayCode': str}
+
+def validate(product):
+    for field, expected in FIELD_TYPES.items():
+        value = product.get(field)
+        if not isinstance(value, expected):
+            raise TypeError(f'{field}: expected {expected.__name__}, got {type(value).__name__}')
+
+string_doc = json.loads('{"displayCode":"42"}')
+validate(string_doc)
+assert string_doc['displayCode'] == '42' and isinstance(string_doc['displayCode'], str)
+print('string accepted and preserved:', string_doc['displayCode'])
+
+number_doc = json.loads('{"displayCode":42}')
+try:
+    validate(number_doc)
+except TypeError as exc:
+    print('numeric rejected with field-level error:', exc)
+```
+
+Swap `json.loads` for your application's parser (or a schema library like `jsonschema` with `"type": "string"`) to reproduce this with the real product catalog. Strict typing at the field level is the control this fixture verifies; it does not test PHP loose comparison or magic hashes.
