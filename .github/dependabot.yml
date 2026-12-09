@@ -1,5 +1,6 @@
 version: 2
 updates:
+  # GitHub Actions used by workflows on main.
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -13,3 +14,41 @@ updates:
       github-actions:
         patterns:
           - "*"
+
+  # GitHub Actions used by workflows on the website branch.
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: website
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    labels:
+      - maintenance
+    commit-message:
+      prefix: ci
+    groups:
+      website-github-actions:
+        patterns:
+          - "*"
+
+  # npm packages for the Next.js website (package.json lives on the website branch).
+  # Minor and patch updates are grouped into one weekly PR; major updates get their
+  # own PR because they can break the build.
+  - package-ecosystem: npm
+    directory: /
+    target-branch: website
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    labels:
+      - maintenance
+    commit-message:
+      prefix: chore(deps)
+    versioning-strategy: increase-if-necessary
+    groups:
+      website-npm:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
