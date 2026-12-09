@@ -1,6 +1,7 @@
 # OWASP Hunting
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
+[![Discord](https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&logoColor=white)](https://discord.gg/dgaDBJcWbG)
 
 Version: **1.0.1** | [Changelog](./CHANGELOG.md)
 
@@ -105,6 +106,12 @@ Text files retain the existing comment-and-payload format. Some entries are sing
 
 See **[CONTRIBUTING.md](./CONTRIBUTING.md)** — workflow, payload standards, PR requirements, and the [AI-assisted contribution policy](./CONTRIBUTING.md#ai-assisted-contributions). This project does not run any AI provider internally; the policy covers contributor AI use only.
 
+## Community
+
+Join the official **[OWASP Hunting Discord community](https://discord.gg/dgaDBJcWbG)** to ask questions about using the payloads, discuss testing methodology, coordinate contributions and follow project announcements and releases. New members introduce themselves in `#introductions` to unlock the server; please read the server rules and the [OWASP Code of Conduct](https://owasp.org/www-policy/operational/code-of-conduct) before taking part.
+
+Discord is for discussion and support only. Report security issues in this repository privately as described in [SECURITY.md](./SECURITY.md), and track bugs and feature requests in [GitHub Issues](https://github.com/OWASP/OWASP-Hunting/issues).
+
 ## Responsible use
 
 For **authorized testing only** — systems you own, systems with explicit written permission, in-scope bug bounty programs, or controlled educational labs. Never against systems you're not authorized to test. See [DISCLAIMER.md](./DISCLAIMER.md) for full terms, and [SECURITY.md](./SECURITY.md) to report a security issue in this repo.
@@ -115,4 +122,4 @@ MIT — see [LICENSE](./LICENSE). Copyright OWASP.
 
 ## Resources
 
-[Project repository](https://github.com/OWASP/OWASP-Hunting) · [OWASP Top 10](https://owasp.org/www-project-top-ten/) · [OWASP API Security Top 10](https://owasp.org/API-Security/editions/2023/en/0x00-header/) · [OWASP Testing Guide](https://owasp.org/www-project-web-security-testing-guide/)
+[Project repository](https://github.com/OWASP/OWASP-Hunting) · [Discord community](https://discord.gg/dgaDBJcWbG) · [OWASP Top 10](https://owasp.org/www-project-top-ten/) · [OWASP API Security Top 10](https://owasp.org/API-Security/editions/2023/en/0x00-header/) · [OWASP Testing Guide](https://owasp.org/www-project-web-security-testing-guide/)
