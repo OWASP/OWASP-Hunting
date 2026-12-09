@@ -15,6 +15,27 @@ Loosely typed languages convert values implicitly when comparing or processing t
 ## Testing Approach
 Identify the language and the comparison. In PHP, send integers, booleans, `null`, empty arrays and `0e...` strings in JSON in place of strings, and send array notation for form fields. Compare the response with the baseline (invalid password). For hash comparison, test known `0e` strings that hash to `0e...` values. Authentication bypass is confirmed only when you can log in as your own test account; do not use these techniques against other users.
 
+## JSON Type-Preservation Fixtures
+Use these fixtures to confirm a strict schema baseline before testing juggling inputs. Define a local product-catalog schema whose `displayCode` field must be a string:
+
+```json
+{
+  "type": "object",
+  "properties": { "displayCode": { "type": "string" } },
+  "required": ["displayCode"],
+  "additionalProperties": false
+}
+```
+
+Validate both documents with coercion disabled (for example Python `jsonschema`, or Ajv with `coerceTypes: false`):
+
+| Input | Expected result |
+|---|---|
+| `{"displayCode":"42"}` | Passes; `displayCode` is still a string after parsing |
+| `{"displayCode":42}` | Fails with a field-level type error on `displayCode` (e.g. `42 is not of type 'string'`) |
+
+If the numeric input is accepted, or the string comes back as a number, the validator or framework is coercing types. That coercion is what the juggling payloads below exploit.
+
 ## Payloads
 See `type-juggling-payloads.txt` for PHP and JavaScript juggling inputs and magic hash reference strings.
 
