@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.coverage
+coverage.xml
+htmlcov/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.benchmarks/
+# Generated indexes and models live in platform cache/data dirs, never here.
+.owasp-hunting-mcp/
+models/
