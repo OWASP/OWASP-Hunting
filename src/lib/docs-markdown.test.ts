@@ -114,3 +114,16 @@ test("DOC_PAGES: all documentation tables render as HTML tables without raw pipe
     }
   }
 });
+
+
+test("renderMarkdown: keeps headings with pipes immediately after tables", () => {
+  const md = [
+    "| Step | Status |",
+    "|---|---|",
+    "| Build | Ready |",
+    "## Build | deploy",
+  ].join("\n");
+
+  assert.equal(extractHeadings(md)[0]?.id, "build-deploy");
+  assert.match(renderMarkdown(md), /<\/table><\/div><h2 id="build-deploy">Build \| deploy/);
+});

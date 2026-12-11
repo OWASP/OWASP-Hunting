@@ -260,6 +260,7 @@ export function renderMarkdown(md: string, basePath = ""): string {
       i += 2;
       const bodyLines: string[] = [];
       while (i < lines.length && lines[i].trim() && lines[i].includes("|")) {
+        if (/^(?:#{1,4}\s+|- |\d+\. |>)/.test(lines[i])) break;
         bodyLines.push(lines[i]);
         i++;
       }
