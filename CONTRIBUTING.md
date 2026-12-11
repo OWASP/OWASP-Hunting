@@ -10,6 +10,12 @@ This is the canonical contribution guide for the project.
 - No plagiarism — attribute sources where a payload comes from a specific writeup, CVE, or tool.
 - Don't submit a payload that is character-for-character or whitespace-only different from one that already exists. If it's a meaningful variant (different encoding, bypass, or context), say so in the PR.
 
+## If push protection blocks your push
+
+- If GitHub flags a credential, token, or key, revoke or rotate it if it could be real. Remove it from every affected commit before pushing again.
+- For documentation and test fixtures, including examples in `Secrets-Exposure/`, use clearly labeled placeholders. If a placeholder is still flagged, ask a maintainer to review the example and share the file and line number without copying the flagged value into a public comment.
+- If you discover an exposed credential in this repository, report it privately using [SECURITY.md](SECURITY.md).
+
 ## Contribute to the website (`website` branch)
 
 The documentation website at [hunting.0d4y.dev](https://hunting.0d4y.dev/) is maintained on the [`website` branch](https://github.com/OWASP/OWASP-Hunting/tree/website). The `main` branch holds the canonical payload collection. For website pages, design, navigation, search, or images, start from `website` and open a PR **into `website`**, even if GitHub suggests `main` by default.
