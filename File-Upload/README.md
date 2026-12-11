@@ -70,9 +70,9 @@ Before testing bypasses, record how the application handles ordinary filenames. 
 | `résumé.txt` | Non-ASCII (UTF-8) characters |
 
 Upload each file to a local test application configured to accept `text/plain`, then verify:
-- The original name is preserved exactly in display metadata (listing, download `Content-Disposition`, API response).
-- Each upload gets a distinct server-generated storage identifier; the user-supplied name is not used as the storage path.
-- Downloading each file returns bytes identical to the original (compare SHA-256 hashes).
+- Compare each original filename with the name shown in the application listing or returned by its API. If you check the download header, decode the `Content-Disposition` filename before comparing it with the original.
+- Verify that the server assigns a distinct storage identifier to each upload and uses it as the storage key.
+- Download each file through the application using its identifier and compare the SHA-256 hash of the downloaded bytes with the hash of the original file.
 
 Any deviation from this baseline, such as a mangled `résumé.txt`, a storage path that reuses the uploaded name, or changed bytes, is context for the bypass and path traversal tests above.
 
