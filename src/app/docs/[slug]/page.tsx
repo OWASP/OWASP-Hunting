@@ -7,7 +7,7 @@ import { CodeBlock } from "@/components/ui/CodeBlock";
 import { Callout } from "@/components/ui/Callout";
 import { DOCS_NAV, SITE_CONFIG } from "@/lib/navigation";
 import { getDocPage, getAllDocSlugs, DOC_PAGES } from "@/lib/docs-data";
-import { extractHeadings, renderMarkdown } from "@/lib/docs-markdown";
+import { extractHeadings, parseBlocks, renderMarkdown } from "@/lib/docs-markdown";
 import type { Metadata } from "next";
 
 interface PageProps {
@@ -100,48 +100,4 @@ function DocContent({ content }: { content: string }) {
       })}
     </>
   );
-}
-
-interface Block {
-  type: "text" | "code" | "callout";
-  content: string;
-  lang?: string;
-  calloutType?: string;
-}
-
-function parseBlocks(content: string): Block[] {
-  const blocks: Block[] = [];
-  const lines = content.split("\n");
-  let i = 0;
-
-  while (i < lines.length) {
-    const line = lines[i];
-
-    // Fenced code block
-    const fenceMatch = line.match(/^```(\w*)$/);
-    if (fenceMatch) {
-      const lang = fenceMatch[1];
-      const codeLines: string[] = [];
-      i++;
-      while (i < lines.length && !lines[i].startsWith("```")) {
-        codeLines.push(lines[i]);
-        i++;
-      }
-      blocks.push({ type: "code", content: codeLines.join("\n"), lang });
-      i++;
-      continue;
-    }
-
-    // Collect text until next code block
-    const textLines: string[] = [];
-    while (i < lines.length && !lines[i].match(/^```/)) {
-      textLines.push(lines[i]);
-      i++;
-    }
-    if (textLines.some((l) => l.trim())) {
-      blocks.push({ type: "text", content: textLines.join("\n") });
-    }
-  }
-
-  return blocks;
 }
