@@ -40,3 +40,26 @@ See `csv-injection-payloads.txt` for a comprehensive list of CSV injection paylo
 - Command execution payloads
 - Data exfiltration methods
 - Multi-application compatibility
+
+## Local Export Check
+
+Before evaluating formula handling, confirm the exporter's baseline quoting and text preservation with literal values. The script below writes `North, East`, `He said "hello"`, and `Café` through Python's CSV writer and parses them back, verifying each value occupies exactly one cell and round-trips without modification.
+
+```python
+import csv
+import io
+
+values = ['North, East', 'He said "hello"', 'Café']
+
+out = io.StringIO()
+csv.writer(out, quoting=csv.QUOTE_MINIMAL).writerow(values)
+serialized = out.getvalue()
+
+rows = list(csv.reader(io.StringIO(serialized)))
+assert rows == [values], f'round-trip mismatch: {rows} != {[values]}'
+
+print('serialized:', serialized.strip())
+print('round-trip OK:', rows[0])
+```
+
+This check covers CSV serialization only. Formula neutralization (`=`, `+`, `-`, `@`, tab and CR prefixes) needs its own test against the payloads above.
