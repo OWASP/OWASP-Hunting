@@ -23,7 +23,7 @@ Submit special characters and control sequences in input fields that are logged 
 See `log-injection-payloads.txt` for a comprehensive list of log injection payloads.
 
 ## Structured JSON Logging Baseline
-Before testing injection payloads, confirm that the logger handles ordinary text correctly. Each value below is written as its own event with a fixed event name and severity, and the user-controlled value is kept in a dedicated `input` field. A JSON logger escapes quotes and non-ASCII text itself, so these records should parse back to exactly the original values.
+Before testing injection payloads, confirm that the logger handles ordinary text correctly. Each value below is written as its own event with a fixed event name and severity, and the user-controlled value is kept in a dedicated `input` field. The JSON formatter escapes embedded quotes and preserves non-ASCII characters directly because it uses `ensure_ascii=False`. Parsing each record should recover the exact original value.
 
 | Fixture value | Why it is included |
 |---|---|
