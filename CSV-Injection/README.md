@@ -55,11 +55,11 @@ out = io.StringIO()
 csv.writer(out, quoting=csv.QUOTE_MINIMAL).writerow(values)
 serialized = out.getvalue()
 
-parsed = next(csv.reader(io.StringIO(serialized)))
-assert parsed == values, f'round-trip mismatch: {parsed} != {values}'
+rows = list(csv.reader(io.StringIO(serialized)))
+assert rows == [values], f'round-trip mismatch: {rows} != {[values]}'
 
 print('serialized:', serialized.strip())
-print('round-trip OK:', parsed)
+print('round-trip OK:', rows[0])
 ```
 
 This check covers CSV serialization only. Formula neutralization (`=`, `+`, `-`, `@`, tab and CR prefixes) needs its own test against the payloads above.
