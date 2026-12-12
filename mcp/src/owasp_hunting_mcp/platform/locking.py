@@ -12,6 +12,7 @@ import os
 import time
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 from owasp_hunting_mcp.exceptions import IndexLockedError
 
@@ -82,7 +83,10 @@ def _process_alive(pid: int) -> bool:
 def _windows_process_alive(pid: int) -> bool:  # pragma: no cover - Windows only
     import ctypes
 
-    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    # Windows-only ctypes names: resolved dynamically so type checking is platform-independent.
+    win_dll: Any = getattr(ctypes, "WinDLL")  # noqa: B009
+    get_last_error: Any = getattr(ctypes, "get_last_error")  # noqa: B009
+    kernel32 = win_dll("kernel32", use_last_error=True)
     kernel32.OpenProcess.restype = ctypes.c_void_p
     kernel32.OpenProcess.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_uint32]
     kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
@@ -90,4 +94,4 @@ def _windows_process_alive(pid: int) -> bool:  # pragma: no cover - Windows only
     if handle:
         kernel32.CloseHandle(handle)
         return True
-    return ctypes.get_last_error() == 5  # ERROR_ACCESS_DENIED: the process exists
+    return bool(get_last_error() == 5)  # ERROR_ACCESS_DENIED: the process exists

@@ -63,8 +63,10 @@ def _windows() -> dict[str, int | None]:
 
     counters = Counters()
     counters.cb = ctypes.sizeof(Counters)
-    psapi = ctypes.WinDLL("psapi")
-    kernel32 = ctypes.WinDLL("kernel32")
+    # WinDLL exists only on Windows: resolve it dynamically so mypy passes on every platform.
+    win_dll: Any = getattr(ctypes, "WinDLL")  # noqa: B009
+    psapi = win_dll("psapi")
+    kernel32 = win_dll("kernel32")
     # Declare handle types: the pseudo-handle (-1) is 64-bit and must not be truncated to int.
     kernel32.GetCurrentProcess.restype = wintypes.HANDLE
     kernel32.GetCurrentProcess.argtypes = []
