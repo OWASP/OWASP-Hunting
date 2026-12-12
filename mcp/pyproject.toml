@@ -1,7 +1,7 @@
 [project]
-name = "owasp-hunting-mcp"
-version = "0.1.0"
-description = "Intelligent Security Retrieval for AI Agents: a read-only MCP server over the OWASP Hunting repository."
+name = "owasp-hunting"
+version = "1.0.4"
+description = "Intelligent Security Retrieval for AI Agents: an MCP server over the OWASP Hunting repository."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
@@ -9,7 +9,7 @@ license-files = ["LICENSE"]
 authors = [{ name = "OWASP Hunting contributors" }]
 keywords = ["mcp", "model-context-protocol", "owasp", "security", "retrieval", "bm25"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 4 - Beta",
     "Environment :: Console",
     "Intended Audience :: Developers",
     "Intended Audience :: Information Technology",
@@ -26,11 +26,9 @@ classifiers = [
 dependencies = [
     "mcp>=2.3,<3",
     "pydantic>=2.11,<3",
-    "bm25s>=0.3.17,<0.4",
     "numpy>=2.1,<3",
     "scikit-learn>=1.6,<2",
     "platformdirs>=4.3,<5",
-    "orjson>=3.10,<4",
 ]
 
 [project.optional-dependencies]
@@ -86,6 +84,10 @@ filterwarnings = ["error::pytest.PytestUnraisableExceptionWarning"]
 [tool.coverage.run]
 source = ["owasp_hunting_mcp"]
 branch = true
+# The ONNX runtime wrapper needs the optional neural extra and provisioned model files, which CI
+# does not have. Its behaviour is checked by tests/integration/test_neural_models.py locally
+# (skipped without OWASP_HUNTING_MCP_MODEL_DIR). Everything else is measured.
+omit = ["*/embeddings/onnx.py"]
 
 [tool.coverage.report]
 show_missing = true
@@ -118,5 +120,5 @@ packages = ["owasp_hunting_mcp"]
 warn_unreachable = true
 
 [[tool.mypy.overrides]]
-module = ["bm25s.*", "sklearn.*", "scipy.*", "onnxruntime.*", "tokenizers.*", "huggingface_hub.*"]
+module = ["sklearn.*", "scipy.*", "onnxruntime.*", "tokenizers.*", "huggingface_hub.*"]
 ignore_missing_imports = true

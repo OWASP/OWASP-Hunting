@@ -47,8 +47,47 @@ def exclusive_lock(
 
 
 def _is_stale(path: Path, stale_after_s: float) -> bool:
+    """A lock is abandoned when its owner process has exited, or when it is older than the limit.
+
+    The owner PID is written at creation. If the file is unreadable (a crash between create and
+    write), only the age rule applies.
+    """
     try:
         age = time.time() - path.stat().st_mtime
     except OSError:
         return False
-    return age > stale_after_s
+    if age > stale_after_s:
+        return True
+    try:
+        owner = int(json.loads(path.read_text(encoding="utf-8"))["pid"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    return owner != os.getpid() and not _process_alive(owner)
+
+
+def _process_alive(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    if os.name == "nt":
+        return _windows_process_alive(pid)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True  # exists, owned by someone else
+    return True
+
+
+def _windows_process_alive(pid: int) -> bool:  # pragma: no cover - Windows only
+    import ctypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.OpenProcess.restype = ctypes.c_void_p
+    kernel32.OpenProcess.argtypes = [ctypes.c_uint32, ctypes.c_int, ctypes.c_uint32]
+    kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
+    handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+    if handle:
+        kernel32.CloseHandle(handle)
+        return True
+    return ctypes.get_last_error() == 5  # ERROR_ACCESS_DENIED: the process exists

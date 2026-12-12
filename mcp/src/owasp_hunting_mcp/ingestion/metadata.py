@@ -91,7 +91,7 @@ class RepositoryMetadata:
 
 
 def _first_paragraph(text: str) -> str | None:
-    para = []
+    para: list[str] = []
     for line in text.split("\n"):
         if not line.strip():
             if para:

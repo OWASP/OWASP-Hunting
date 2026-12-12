@@ -1,0 +1,169 @@
+{
+  "environment": {
+    "os": "Windows 11",
+    "machine": "AMD64",
+    "cpu_count": 16,
+    "python": "3.12.10",
+    "mcp_sdk": "2.3.0",
+    "numpy": "2.5.5",
+    "index_version": "e9ae7ad9f444ce73",
+    "executable": "python.exe"
+  },
+  "iterations": 30,
+  "queries": 10,
+  "startup_ms": {
+    "cold": 233.943,
+    "warm": {
+      "n": 5,
+      "min": 177.725,
+      "mean": 181.983,
+      "median": 181.488,
+      "p90": 186.033,
+      "p95": 187.376,
+      "p99": 188.451,
+      "max": 188.72
+    }
+  },
+  "index": {
+    "documents": 2473,
+    "payload_entries": 9857,
+    "bytes": 15405136,
+    "backends": [
+      "lexical",
+      "ngram",
+      "exact",
+      "lsa",
+      "neural"
+    ]
+  },
+  "uncached_search": {
+    "lexical": {
+      "latency_ms": {
+        "n": 300,
+        "min": 0.684,
+        "mean": 1.423,
+        "median": 1.394,
+        "p90": 2.2,
+        "p95": 2.246,
+        "p99": 2.537,
+        "max": 2.885
+      },
+      "active_modes": [
+        "lexical"
+      ]
+    },
+    "semantic": {
+      "latency_ms": {
+        "n": 300,
+        "min": 3.197,
+        "mean": 3.944,
+        "median": 3.892,
+        "p90": 4.458,
+        "p95": 4.599,
+        "p99": 4.912,
+        "max": 5.908
+      },
+      "active_modes": [
+        "semantic"
+      ]
+    },
+    "hybrid": {
+      "latency_ms": {
+        "n": 300,
+        "min": 4.18,
+        "mean": 5.689,
+        "median": 5.735,
+        "p90": 6.474,
+        "p95": 6.717,
+        "p99": 7.036,
+        "max": 7.222
+      },
+      "active_modes": [
+        "hybrid"
+      ]
+    }
+  },
+  "cached_search_ms": {
+    "n": 300,
+    "min": 0.063,
+    "mean": 0.072,
+    "median": 0.068,
+    "p90": 0.074,
+    "p95": 0.084,
+    "p99": 0.112,
+    "max": 0.689
+  },
+  "concurrency": {
+    "1": {
+      "requests": 20,
+      "throughput_rps": 178.84,
+      "latency_ms": {
+        "n": 20,
+        "min": 4.461,
+        "mean": 5.549,
+        "median": 5.522,
+        "p90": 6.429,
+        "p95": 6.542,
+        "p99": 7.811,
+        "max": 8.129
+      }
+    },
+    "5": {
+      "requests": 20,
+      "throughput_rps": 267.91,
+      "latency_ms": {
+        "n": 20,
+        "min": 7.997,
+        "mean": 16.681,
+        "median": 17.368,
+        "p90": 18.356,
+        "p95": 18.831,
+        "p99": 20.691,
+        "max": 21.156
+      }
+    },
+    "10": {
+      "requests": 40,
+      "throughput_rps": 270.63,
+      "latency_ms": {
+        "n": 40,
+        "min": 8.192,
+        "mean": 33.012,
+        "median": 35.884,
+        "p90": 37.365,
+        "p95": 37.661,
+        "p99": 39.956,
+        "max": 41.335
+      }
+    },
+    "20": {
+      "requests": 80,
+      "throughput_rps": 283.18,
+      "latency_ms": {
+        "n": 80,
+        "min": 9.33,
+        "mean": 62.136,
+        "median": 67.718,
+        "p90": 70.219,
+        "p95": 71.612,
+        "p99": 73.53,
+        "max": 74.751
+      }
+    }
+  },
+  "query_embedding_ms": {
+    "n": 60,
+    "min": 2.566,
+    "mean": 3.265,
+    "median": 3.23,
+    "p90": 3.59,
+    "p95": 3.847,
+    "p99": 4.141,
+    "max": 4.396
+  },
+  "memory_bytes": {
+    "current": 230420480,
+    "peak": 242380800
+  },
+  "stats_note": "Percentiles use linear interpolation over the recorded samples."
+}

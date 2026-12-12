@@ -37,6 +37,7 @@ class ScanResult:
     files: list[SourceFile] = field(default_factory=list)
     skipped: Counter[str] = field(default_factory=Counter)
     case_collisions: list[tuple[str, str]] = field(default_factory=list)
+    unreadable: list[str] = field(default_factory=list)
 
 
 def classify(rel_path: str) -> tuple[str, str]:
@@ -113,6 +114,7 @@ def scan_repository(root: Path, max_file_bytes: int) -> ScanResult:
                 data = full.read_bytes()
             except OSError:
                 result.skipped["unreadable"] += 1
+                result.unreadable.append(rel)
                 continue
             if b"\x00" in data[:BINARY_SNIFF_BYTES]:
                 result.skipped["binary"] += 1

@@ -1,0 +1,60 @@
+{"id": "q01", "question": "time based blind sql injection", "type": "terminology", "relevant_categories": ["SQL-Injection"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q02", "question": "boolean based blind injection in database queries", "type": "synonym", "relevant_categories": ["SQL-Injection"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q03", "question": "sqli payloads", "type": "acronym", "relevant_categories": ["SQL-Injection"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q04", "question": "how do I stop sql injection in my application", "type": "remediation", "relevant_categories": ["SQL-Injection"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q05", "question": "reflected cross site scripting", "type": "terminology", "relevant_categories": ["XSS"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q06", "question": "xss payloads for html attribute context", "type": "acronym", "relevant_categories": ["XSS"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q07", "question": "script injection through unsafe output encoding", "type": "synonym", "relevant_categories": ["XSS"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q08", "question": "content security policy bypass", "type": "terminology", "relevant_categories": ["XSS"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q09", "question": "server side request forgery to cloud metadata", "type": "terminology", "relevant_categories": ["SSRF"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q10", "question": "ssrf", "type": "acronym", "relevant_categories": ["SSRF"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q11", "question": "make the server fetch internal urls", "type": "synonym", "relevant_categories": ["SSRF"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q12", "question": "xml external entity injection", "type": "terminology", "relevant_categories": ["XXE"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q13", "question": "xxe file read via dtd", "type": "acronym", "relevant_categories": ["XXE"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q14", "question": "insecure direct object reference", "type": "terminology", "relevant_categories": ["IDOR"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q15", "question": "idor", "type": "acronym", "relevant_categories": ["IDOR"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q16", "question": "access another users record by changing the id", "type": "synonym", "relevant_categories": ["IDOR", "API-Authorization"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q17", "question": "server side template injection", "type": "terminology", "relevant_categories": ["SSTI"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q18", "question": "ssti jinja2 template payload", "type": "acronym", "relevant_categories": ["SSTI"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q19", "question": "jwt none algorithm", "type": "terminology", "relevant_categories": ["JWT-Vulnerabilities"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q20", "question": "json web token signature bypass", "type": "synonym", "relevant_categories": ["JWT-Vulnerabilities"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q21", "question": "cross site request forgery protection", "type": "synonym", "relevant_categories": ["CSRF"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q22", "question": "xsrf", "type": "acronym", "relevant_categories": ["CSRF"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q23", "question": "cors misconfiguration reflecting origin", "type": "terminology", "relevant_categories": ["CORS-Misconfiguration"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q24", "question": "cross origin resource sharing wildcard with credentials", "type": "synonym", "relevant_categories": ["CORS-Misconfiguration"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q25", "question": "http request smuggling content-length transfer-encoding", "type": "terminology", "relevant_categories": ["HTTP-Request-Smuggling"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q26", "question": "desync between front end proxy and back end server", "type": "synonym", "relevant_categories": ["HTTP-Request-Smuggling"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q27", "question": "open redirect via next parameter", "type": "terminology", "relevant_categories": ["Open-Redirect"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q28", "question": "unvalidated redirect to attacker site", "type": "synonym", "relevant_categories": ["Open-Redirect"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q29", "question": "path traversal with dot dot slash", "type": "terminology", "relevant_categories": ["Path-Traversal"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q30", "question": "directory traversal payloads to read files", "type": "synonym", "relevant_categories": ["Path-Traversal"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q31", "question": "unrestricted file upload of web shell", "type": "terminology", "relevant_categories": ["File-Upload"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q32", "question": "os command execution through shell metacharacters", "type": "synonym", "relevant_categories": ["Command-Injection"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q33", "question": "nosql injection mongodb operator", "type": "terminology", "relevant_categories": ["NoSQL-Injection"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q34", "question": "ldap filter injection", "type": "terminology", "relevant_categories": ["LDAP-Injection"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q35", "question": "prototype pollution through object merge", "type": "terminology", "relevant_categories": ["Prototype-Pollution"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q36", "question": "insecure deserialization of untrusted objects", "type": "terminology", "relevant_categories": ["Deserialization"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q37", "question": "race condition double spend", "type": "terminology", "relevant_categories": ["Race-Conditions"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q38", "question": "session fixation", "type": "terminology", "relevant_categories": ["Session-Management"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q39", "question": "weak hashing with md5", "type": "terminology", "relevant_categories": ["Weak-Cryptography"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q40", "question": "mfa bypass one time password", "type": "acronym", "relevant_categories": ["MFA-Bypass"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q41", "question": "oauth state parameter missing", "type": "terminology", "relevant_categories": ["OAuth-OIDC"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q42", "question": "saml signature wrapping", "type": "terminology", "relevant_categories": ["SAML-Vulnerabilities"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q43", "question": "clickjacking with transparent iframe overlay", "type": "terminology", "relevant_categories": ["Clickjacking"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q44", "question": "http parameter pollution duplicate parameters", "type": "terminology", "relevant_categories": ["HTTP-Parameter-Pollution"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q45", "question": "prompt injection against an llm agent", "type": "terminology", "relevant_categories": ["Prompt-Injection"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q46", "question": "graphql introspection enabled in production", "type": "terminology", "relevant_categories": ["GraphQL-Security"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q47", "question": "subdomain takeover via dangling cname", "type": "terminology", "relevant_categories": ["Subdomain-Takeover"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q48", "question": "rate limit bypass with forwarded ip header", "type": "terminology", "relevant_categories": ["Rate-Limit-Bypass"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q49", "question": "waf bypass using encoding tricks", "type": "terminology", "relevant_categories": ["WAF-Bypass"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q50", "question": "secrets committed to a git repository", "type": "terminology", "relevant_categories": ["Secrets-Exposure"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q51", "question": "csv formula injection in spreadsheets", "type": "terminology", "relevant_categories": ["CSV-Injection"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q52", "question": "crlf response splitting", "type": "terminology", "relevant_categories": ["CRLF-Injection"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q53", "question": "regular expression denial of service", "type": "synonym", "relevant_categories": ["ReDoS"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q54", "question": "type juggling loose comparison in php", "type": "terminology", "relevant_categories": ["Type-Juggling"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q55", "question": "web cache poisoning through unkeyed header", "type": "terminology", "relevant_categories": ["Cache-Poisoning"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q56", "question": "how do I prevent mass assignment and broken property level authorization", "type": "remediation", "relevant_categories": ["API-Authorization"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q57", "question": "race", "type": "ambiguous", "relevant_categories": ["Race-Conditions", "Timing-Attacks"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q58", "question": "dom based xss through a sink", "type": "ambiguous", "relevant_categories": ["DOM-Based-Attacks", "XSS"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q59", "question": "sessions", "type": "discovery", "relevant_categories": ["Session-Management", "Authentication-Bypass"], "labelled_by": "author (not independently reviewed)"}
+{"id": "q60", "question": "which injection types affect xml parsers", "type": "discovery", "relevant_categories": ["XML-Injection", "XXE"], "labelled_by": "author (not independently reviewed)"}
