@@ -18,6 +18,28 @@ Use mailboxes you own. Add a second recipient you control through a CRLF in the 
 ## Payloads
 See `email-injection-payloads.txt`. Replace the addresses with mailboxes you control.
 
+## Local email subject round-trip check
+
+Use Python 3's standard library to check that ordinary subject text survives serialization and parsing. This example builds and parses messages in memory without sending mail.
+
+```python
+from email import policy
+from email.message import EmailMessage
+from email.parser import BytesParser
+
+subjects = ("Daily status", 'He said "hello"', "Café meeting")
+
+for subject in subjects:
+    message = EmailMessage(policy=policy.default)
+    message["Subject"] = subject
+    parsed = BytesParser(policy=policy.default).parsebytes(message.as_bytes())
+    assert parsed.get_all("Subject", []) == [subject]
+
+print("All three subjects round-tripped exactly once.")
+```
+
+A passing run prints the success line after verifying that each parsed message has exactly one `Subject` field and its decoded value matches the original, including the quotes and accent. This checks ordinary subject handling.
+
 ## References
 - [OWASP WSTG: Testing for IMAP/SMTP Injection](https://owasp.org/www-project-web-security-testing-guide/)
 - [RFC 5322: Internet Message Format](https://www.rfc-editor.org/rfc/rfc5322.html)
