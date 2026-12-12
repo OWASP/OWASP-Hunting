@@ -108,11 +108,14 @@ def _read_git_files(repo: Path) -> GitInfo:
     if not head.startswith("ref: "):
         return GitInfo(available=False)
     ref = head[5:].strip()
+    if ".." in ref.split("/") or ref.startswith("/"):
+        # A HEAD must not point outside the git directory; refuse rather than read it.
+        return GitInfo(available=False)
     branch = ref.removeprefix("refs/heads/")
     try:
         commit = (git_dir / Path(*ref.split("/"))).read_text(encoding="utf-8").strip()
     except OSError:
-        commit = _packed_ref(git_dir, ref)
+        commit = _packed_ref(git_dir, ref) or ""
     if commit and _SHA_RE.match(commit):
         return GitInfo(available=True, commit=commit, branch=branch, source="git-files")
     return GitInfo(available=True, branch=branch, source="git-files")
@@ -127,3 +130,22 @@ def _packed_ref(git_dir: Path, ref: str) -> str | None:
     except OSError:
         return None
     return None
+
+
+def tracked_files_missing_on_disk(repo: Path) -> list[str]:
+    """Files git tracks at HEAD that are absent from the working tree.
+
+    Antivirus quarantine and accidental deletion both produce this state. The scanner only
+    sees files that exist, so without this check a missing file disappears from the index
+    silently. Returns an empty list when git is unavailable.
+    """
+    out = _run_git(repo, "ls-files", "-z")
+    if out is None:
+        return []
+    missing: list[str] = []
+    for rel in out.split("\0"):
+        if not rel or rel.startswith(".") or rel.split("/", 1)[0] in {"mcp", "scripts", ".github"}:
+            continue
+        if not (repo / rel).exists():
+            missing.append(rel)
+    return sorted(missing)

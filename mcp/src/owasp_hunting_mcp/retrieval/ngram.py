@@ -53,7 +53,7 @@ class NgramBackend(RetrievalBackend):
     ) -> None:
         if indptr.shape[0] != len(vocab) + 1:
             raise IndexDataError("N-gram index is inconsistent (vocabulary/postings).")
-        if indices.size and (indices.min() < 0 or indices.max() >= num_docs):
+        if indices.size and (int(np.min(indices)) < 0 or int(np.max(indices)) >= num_docs):
             raise IndexDataError("N-gram postings reference unknown documents.")
         self._gram_ids = {g: i for i, g in enumerate(vocab)}
         self._indptr = indptr
