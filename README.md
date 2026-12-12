@@ -2,8 +2,9 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![Discord](https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&logoColor=white)](https://discord.gg/dgaDBJcWbG)
+[![PyPI](https://img.shields.io/pypi/v/owasp-hunting?logo=pypi&logoColor=white&label=PyPI)](https://pypi.org/project/owasp-hunting/)
 
-Version: **1.0.3** | [Changelog](./CHANGELOG.md)
+Version: **1.0.4** | [Changelog](./CHANGELOG.md)
 
 An open-source security testing and vulnerability research reference for security researchers, penetration testers, bug bounty hunters, and developers. [OWASP repository](https://github.com/OWASP/OWASP-Hunting).
 
@@ -113,8 +114,8 @@ owasp-hunting-mcp serve --repo /path/to/OWASP-Hunting
 ```
 
 - It runs locally, does not execute payloads, does not scan networks, and does not write to the repository.
-- Client configuration examples for Claude Code, Codex, OpenCode and VS Code are in [mcp/examples](mcp/examples/README.md).
-- Documentation: [mcp/README.md](mcp/README.md) · [installation](mcp/docs/installation.md) · [tools](mcp/docs/tools.md) · [security model](mcp/docs/threat-model.md).
+- Setup for Claude Code, Codex, OpenCode, Claude Desktop, Cursor, VS Code and MCP Inspector: [mcp/docs/clients.md](mcp/docs/clients.md). Ready-made configuration files are in [mcp/examples](mcp/examples/README.md).
+- Documentation: [mcp/README.md](mcp/README.md) · [installation](mcp/docs/installation.md) · [tools](mcp/docs/tools.md) · [security model](mcp/docs/threat-model.md) · [releasing](mcp/docs/releasing.md).
 
 ## Contributing
 
