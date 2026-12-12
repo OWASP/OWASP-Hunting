@@ -1,0 +1,6 @@
+[mcp_servers.owasp-hunting]
+command = "owasp-hunting-mcp"
+args = ["serve", "--repo", "/path/to/OWASP-Hunting", "--index-dir", "/path/to/index"]
+
+[mcp_servers.owasp-hunting.env]
+OWASP_HUNTING_MCP_NEURAL_ENABLED = "false"

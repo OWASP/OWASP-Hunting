@@ -1,0 +1,21 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "owasp-hunting": {
+        "type": "local",
+        "command": [
+          "owasp-hunting-mcp",
+          "serve",
+          "--repo",
+          "/path/to/OWASP-Hunting",
+          "--index-dir",
+          "/path/to/index"
+        ],
+        "environment": {
+          "OWASP_HUNTING_MCP_NEURAL_ENABLED": "false"
+        }
+      }
+    }
+  }
+}

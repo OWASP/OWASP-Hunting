@@ -1,16 +1,16 @@
-"""Safe serialization: JSON (orjson) and NumPy ``.npy`` with ``allow_pickle=False`` only.
+"""Safe serialization: JSON (standard library) and NumPy ``.npy`` with ``allow_pickle=False`` only.
 
 No pickle, joblib or other code-executing formats are ever read.
 """
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import numpy.typing as npt
-import orjson
 
 from owasp_hunting_mcp.exceptions import IndexDataError
 from owasp_hunting_mcp.platform.fsutil import atomic_write_bytes
@@ -19,7 +19,12 @@ MAX_JSON_BYTES = 256 * 1024 * 1024
 
 
 def write_json(path: Path, data: Any) -> None:
-    atomic_write_bytes(path, orjson.dumps(data, option=orjson.OPT_SORT_KEYS))
+    # Sorted keys and compact separators keep index files byte-stable across rebuilds.
+    # allow_nan=False makes a NaN fail the build instead of being written as an invalid token.
+    payload = json.dumps(
+        data, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
+    )
+    atomic_write_bytes(path, payload.encode("utf-8"))
 
 
 def read_json(path: Path, max_bytes: int = MAX_JSON_BYTES) -> Any:
@@ -27,10 +32,10 @@ def read_json(path: Path, max_bytes: int = MAX_JSON_BYTES) -> Any:
         size = path.stat().st_size
         if size > max_bytes:
             raise IndexDataError(f"Index file {path.name} exceeds the size limit.")
-        return orjson.loads(path.read_bytes())
+        return json.loads(path.read_bytes())
     except FileNotFoundError:
         raise IndexDataError(f"Index file {path.name} is missing.") from None
-    except orjson.JSONDecodeError:
+    except (ValueError, RecursionError):  # JSONDecodeError, bad UTF-8, excessive nesting
         raise IndexDataError(f"Index file {path.name} is not valid JSON.") from None
 
 
@@ -45,7 +50,7 @@ def read_array(path: Path, dtype: Any | None = None, ndim: int | None = None) ->
         array = np.load(path, allow_pickle=False, mmap_mode=None)
     except FileNotFoundError:
         raise IndexDataError(f"Index file {path.name} is missing.") from None
-    except (ValueError, OSError):
+    except (ValueError, OSError, EOFError):
         raise IndexDataError(f"Index file {path.name} is corrupted or not a NumPy array.") from None
     if not isinstance(array, np.ndarray) or array.dtype == object:
         raise IndexDataError(f"Index file {path.name} has an unsupported format.")
