@@ -16,6 +16,51 @@ Multi-factor authentication fails when the second factor is not enforced consist
 ## Testing Approach
 Use two accounts you own. Log in with the password only and record which endpoints already work before the second factor is accepted. Then test the verification endpoint: wrong, empty, repeated, previously used and expired codes; array and object values; and whether failures are counted per account, per session and per IP. Compare the web, mobile and API entry points, and any SSO or reset flow, for the same account. Do not brute-force codes against accounts you do not own, and stop as soon as a bypass is proven.
 
+## Remediation
+
+### 1. **Enforce MFA on Every Path to an Authenticated Session**
+- Treat a user as authenticated only after the server has verified every required factor. Do not give a password-only session access to protected pages or APIs
+- Require MFA on all the ways to authenticate, including separate login APIs, mobile applications and legacy endpoints. A common gap is an API or mobile login that skips the second factor
+- Disable legacy authentication protocols and endpoints that cannot enforce MFA consistently
+- Also require MFA, or an equivalent re-verification, for sensitive actions such as changing the password or email address, disabling MFA and elevating to an administrative session
+
+### 2. **Handle One-Time Passwords Like Authentication Secrets**
+- Give OTPs a short time-to-live, make them single-use, invalidate them on successful verification, and apply strict attempt limits
+- Generate OTPs with a cryptographically secure random number generator, consider 8 digits or more where usability allows, and on "resend" create a new OTP that replaces the old one
+- Do not log OTP values and do not store them in long-term plaintext. Hash OTPs the server generates and sends
+- Store TOTP seeds encrypted with a key held in an HSM or key management service, never return the seed to the client after enrollment, and have the user enroll a new seed if one may have been exposed
+
+### 3. **Limit Attempts on Verification and Resend**
+- Apply strict limits to code verification attempts, and cap resend and push requests, so codes cannot be guessed and users cannot be flooded with prompts
+- Monitor for anomalous activity such as many prompts in a short period or sudden changes of MFA method
+
+### 4. **Secure Recovery and Reset**
+- Make recovery no weaker than normal authentication. A reset path must not give an attacker a way to bypass MFA
+- Use methods such as single-use recovery codes issued at setup, several enrolled factors, a one-use code sent to the registered address, or a rigorous identity check by support
+- Do not use security questions as an authentication factor
+
+### 5. **Protect Enrollment and Changes to Factors**
+- Require reauthentication with an existing enrolled factor before any change to MFA factors, and do not rely only on the active session, which may have been hijacked
+- Notify the user through an out-of-band channel, such as email, whenever an MFA factor is changed
+- Consider delays or step-up verification for high-value accounts
+
+### 6. **Prevent Downgrade and Fallback**
+- Do not allow fallback from a phishing-resistant authenticator to a lower-assurance method unless a documented policy requires it
+- Avoid SMS and voice codes for applications that hold personal data or carry financial risk. Where SMS is the only option, document the risk acceptance and apply per-account rate limits and monitoring
+- Follow OAuth 2.0 Security Best Current Practice (RFC 9700) so OAuth flows cannot be used to skip or downgrade the factor. See the OAuth-OIDC category
+
+### 7. **Prefer Phishing-Resistant Factors**
+- Prefer FIDO2/WebAuthn and passkeys, which bind authentication to the legitimate origin and resist phishing, push-notification fatigue and reverse-proxy phishing
+- When using passkeys as MFA, require user verification and validate the user-verification flag on the server
+- For push authentication, use number matching so users cannot approve a request blindly
+- Prefer hardware-backed, non-exportable keys for device binding
+
+### 8. **Alert the User and Detect Abuse**
+- When a second factor fails after a correct password, offer another factor or a reset, notify the user with the time, browser and location of the attempt, and encourage a password change if it was not them
+- Monitor for impossible travel, new networks and unexpected phone number or device changes
+
+**Related OWASP cheat sheets:** [Multifactor Authentication](https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html), [Authentication](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html), [Passkey Security](https://cheatsheetseries.owasp.org/cheatsheets/Passkey_Security_Cheat_Sheet.html), [Forgot Password](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html) and [OAuth 2.0 Protocol](https://cheatsheetseries.owasp.org/cheatsheets/OAuth2_Cheat_Sheet.html). See also [CWE-308](https://cwe.mitre.org/data/definitions/308.html).
+
 ## Payloads
 See `mfa-bypass-payloads.txt` for parameter variants, response edits, state and endpoint tests, race fixtures and recovery-flow checks. Replace endpoint names and parameter names with the target's.
 
