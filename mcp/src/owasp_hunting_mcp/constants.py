@@ -10,10 +10,13 @@ APP_AUTHOR: Final = "OWASP"
 ENV_PREFIX: Final = "OWASP_HUNTING_MCP_"
 UPSTREAM_REPOSITORY: Final = "OWASP/OWASP-Hunting"
 UPSTREAM_URL: Final = "https://github.com/OWASP/OWASP-Hunting"
-WEBSITE_URL: Final = "https://hunting.0d4y.dev/"
+WEBSITE_URL: Final = "https://owasp.org/projects/hunting"
 
 # Bump when the on-disk index layout or semantics change.
-INDEX_SCHEMA_VERSION: Final = 1
+# Bump whenever chunking, section naming or any stored record changes. Incremental updates
+# reuse chunks only when this matches, so a parser change cannot silently keep stale sections.
+# 2: level-3 headings are named "Parent > Child" (fixes lookups under '## Remediation').
+INDEX_SCHEMA_VERSION: Final = 2
 
 # Same comment rule as scripts/check_duplicates.py, so entry counts match the project.
 PAYLOAD_COMMENT_PREFIXES: Final = ("# ", "##", "#\t")

@@ -106,7 +106,7 @@ def top_k(scores: npt.NDArray[np.floating[Any]], k: int, mask: BoolArray | None)
         return BackendHits.empty()
     if positive.size > k:
         part = positive[np.argpartition(-scores[positive], k - 1)[:k]]
-        threshold = scores[part].min()
+        threshold = float(np.min(scores[part]))
         # include every tie at the threshold so ordering stays deterministic
         positive = np.flatnonzero(scores >= threshold)
     order = np.lexsort((positive, -scores[positive]))

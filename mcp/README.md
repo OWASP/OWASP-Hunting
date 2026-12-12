@@ -1,71 +1,124 @@
 # OWASP Hunting MCP
 
-> **Status: work in progress (draft).** Intelligent Security Retrieval for AI Agents: a
-> read-only, offline-first [Model Context Protocol](https://modelcontextprotocol.io/) server
-> over this repository. It is not usable as an MCP server yet. See *Progress* below.
+[![PyPI](https://img.shields.io/pypi/v/owasp-hunting.svg)](https://pypi.org/project/owasp-hunting/)
+[![Python](https://img.shields.io/pypi/pyversions/owasp-hunting.svg)](https://pypi.org/project/owasp-hunting/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-`owasp-hunting-mcp` gives AI agents structured, source-attributed search over the OWASP
-Hunting payload collection and documentation. It runs locally on CPU with no external
-services, treats repository content as untrusted data, and never executes payloads, scans
-networks or fetches remote URLs.
+`owasp-hunting-mcp` is a local [Model Context Protocol](https://modelcontextprotocol.io/)
+server for the [OWASP Hunting](https://github.com/OWASP/OWASP-Hunting) collection. It gives AI
+agents and developer tools structured, source-attributed search over the payloads and
+documentation in that repository.
 
-## Design summary
+- **Offline.** The server does not execute payloads, scan networks, fetch URLs, or write to the repository.
+- **Source-attributed.** Every result carries the repository path and line range it came from.
+- **Local.** It runs on the CPU with no external services. An optional neural ranker needs an explicit, checksummed model download.
+- **Safe by default.** Repository content is treated as untrusted data, and the index is verified before use.
 
-```mermaid
-flowchart LR
-    R[OWASP Hunting checkout] --> S[Scanner] --> P[Parser / chunker] --> B[Index builder]
-    B --> I[(Versioned snapshot<br/>JSON + .npy, SHA-256 manifest)]
-    I --> E[Retrieval engine]
-    E --> BM25 & NG[Char n-grams] & EX[Exact] & LSA & NN[Neural, optional]
-    BM25 & NG & EX & LSA & NN --> F[Reciprocal Rank Fusion] --> M[MCP stdio server]
-```
+## Quick start
 
-* **Corpus:** every category `README.md` and `*.txt` payload file, plus the root project
-  docs. Payload files are split at `# heading` comments, Markdown at headings (levels 1-3),
-  with exact line ranges for provenance. Payload entries are counted with the same rule as
-  `scripts/check_duplicates.py`.
-* **Backends:** BM25 (BM25S), character n-gram inverted index, hash-based exact matching
-  (payload lines, document IDs, paths, categories), and LSA (TF-IDF + truncated SVD). The
-  optional neural backend uses BGE-small-en-v1.5 (INT8 ONNX) on ONNX Runtime, CPU only.
-* **Safety:** repository-boundary checks (traversal, absolute paths, drive letters,
-  symlinks, junctions, reparse points, reserved names), size limits, and no pickle: indexes
-  are JSON and `.npy` loaded with `allow_pickle=False`, verified against a SHA-256 manifest.
-* **Cross-platform:** `pathlib` only; platformdirs (XDG on Linux, AppData on Windows);
-  atomic replace with retries for Windows sharing violations; lock files via `O_EXCL`.
+1. Install the package from PyPI:
 
-## Progress
+   ```bash
+   pip install owasp-hunting
+   ```
 
-| Area | State |
+2. Get a checkout of the OWASP Hunting repository and build the local index:
+
+   ```bash
+   git clone https://github.com/OWASP/OWASP-Hunting.git
+   owasp-hunting-mcp index build --repo ./OWASP-Hunting
+   ```
+
+3. Check the environment:
+
+   ```bash
+   owasp-hunting-mcp doctor --repo ./OWASP-Hunting
+   ```
+
+4. Connect a client. Ready-to-edit configuration files for Claude Code, Codex, OpenCode and VS Code are in [examples/](examples/README.md). For example, Codex:
+
+   ```bash
+   codex mcp add owasp-hunting -- owasp-hunting-mcp serve --repo /path/to/OWASP-Hunting
+   ```
+
+Installation details, including Windows paths and the `uv` alternative, are in [docs/installation.md](docs/installation.md).
+
+## What it provides
+
+| Kind | Count | Examples |
+|---|---|---|
+| Tools | 15 | `search_security_docs`, `get_category`, `get_document`, `get_remediation_guidance`, `get_owasp_mapping`, `get_cwe_mapping` |
+| Resources | 7 | `owasp-hunting://categories`, `owasp-hunting://category/{name}`, `owasp-hunting://document/{id}` |
+| Prompts | 8 | `security_code_review`, `threat_modeling`, `remediation_planning` |
+
+Every tool returns a versioned envelope (`status`, `schema_version`, `data`, `error`, `metadata`, `warnings`). Failures are reported in the envelope, not as protocol faults. The full reference is in [docs/tools.md](docs/tools.md).
+
+Remediation guidance is currently available for five categories only. See the tracking issues in the OWASP Hunting repository.
+
+## How it works
+
+- **Corpus.** Every category `README.md` and `*.txt` payload file, plus the root project documents. Payload files are split at their `# heading` comments; Markdown is split at headings. Each chunk keeps its exact line range.
+- **Retrieval.** BM25 (SQLite FTS5), a character n-gram index, exact matching for identifiers and paths, and LSA (TF-IDF with truncated SVD). The optional neural backend uses BGE-small-en-v1.5 (ONNX, CPU). Results from the backends are fused with reciprocal rank fusion. A result must be supported by a precise signal, so character overlap alone never produces a hit.
+- **Index.** Builds are immutable and versioned. A new build is written beside the old one and activated atomically. Every file is hashed in a manifest, and the server refuses an index whose hashes don't match. Unchanged documents are reused on incremental builds.
+- **Storage.** Indexes are JSON and NumPy `.npy` files loaded without pickle.
+
+## Security model
+
+- Repository paths are confined to the checkout: traversal, absolute paths, drive letters, UNC paths, symlinks, junctions, reparse points, reserved Windows names and alternate data streams are refused.
+- Query text is length-limited and sanitized. Responses are size-limited, and warnings say when results were trimmed.
+- Unexpected failures return a generic `internal_error` to clients; the details go to the server log. Expected errors (for example an unknown category) return a specific code and message.
+- Model downloads happen only through an explicit `owasp-hunting-mcp models provision --hub` command, pin their revisions, and check SHA-256 hashes. Setting `OWASP_HUNTING_OFFLINE=1` refuses that download.
+
+The full threat model and the tests that exercise each control are in [docs/threat-model.md](docs/threat-model.md). To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
+## Configuration
+
+Settings come from command-line flags, then `OWASP_HUNTING_*` environment variables, then an optional TOML file, then defaults. The complete list is in [docs/configuration.md](docs/configuration.md).
+
+## Performance
+
+Measured on Windows 11, AMD64, Python 3.12, default configuration, on the repository's own index (2,473 chunks):
+
+| Measure | Result |
 |---|---|
-| Package layout, `pyproject.toml`, `uv.lock` | Done |
-| Configuration (TOML < env < CLI, validated) and platform paths | Done |
-| Path security and query sanitization | Done |
-| Ingestion: scanner, chunker, metadata, Git info, fingerprints | Done, checked on the real repo |
-| BM25, character n-gram, exact and LSA backends with safe persistence | Done, smoke-tested |
-| Model provisioning, ONNX embedder and cross-encoder | Written, **not yet tested** |
-| Neural backend, RRF fusion, router, cache, engine | Not started |
-| Index builder, manifest, validator, atomic activation | Not started |
-| MCP server (tools, resources, prompts) and CLI | Not started |
-| Tests, evaluation, benchmarks, docs, CI workflow | Not started |
+| Cold start | 234 ms |
+| Warm start (median) | 181 ms |
+| Uncached search, median: lexical / semantic / hybrid | 1.4 ms / 3.9 ms / 5.7 ms |
+| Cached search, median | 0.07 ms |
+| Throughput at concurrency 1 / 5 / 10 / 20 | 179 / 268 / 271 / 283 requests per second |
 
-Measured so far (Linux, Python 3.12, real repository at `cdabe7b`):
-
-* Scan and chunk: 158 files, 2,727 chunks, 10,751 payload entries, about 43 ms.
-* Building all four indexes: about 3.1 s.
-* Single-backend query time for four sample queries: 0.01-0.26 ms.
-
-These are early smoke-test numbers, not benchmark results.
+These numbers are from one machine. Other platforms are not yet measured. Details are in [docs/performance.md](docs/performance.md), and retrieval quality is in [docs/evaluation.md](docs/evaluation.md).
 
 ## Development
 
 ```bash
-cd mcp
-uv sync            # Python 3.11+; installs the dev group
-uv run ruff check src
+git clone https://github.com/OWASP/OWASP-Hunting.git
+cd OWASP-Hunting/mcp
+uv sync --locked
+uv run pytest
 ```
 
-Windows (PowerShell) uses the same commands after `Set-Location mcp`.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the quality gates, test layout and pull request checklist.
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [Installation](docs/installation.md) | PyPI, `uv`, local builds, client setup |
+| [Connecting clients](docs/clients.md) | Claude Code, Codex, OpenCode, Claude Desktop, Cursor, VS Code, MCP Inspector |
+| [Configuration](docs/configuration.md) | Settings, environment variables, neural and offline options |
+| [Tools](docs/tools.md) | Tool, resource and prompt reference |
+| [Architecture](docs/architecture.md) | Components, index lifecycle, retrieval pipeline |
+| [Threat model](docs/threat-model.md) | Controls and their tests |
+| [Evaluation](docs/evaluation.md) | Retrieval quality on the author-labelled question set |
+| [Performance](docs/performance.md) | Benchmark method and results |
+| [Troubleshooting](docs/troubleshooting.md) | Common errors and fixes |
+| [Changelog](CHANGELOG.md) | Release history |
+
+## Project status
+
+Version 1.0.4 corrects the package description and documentation shipped with 1.0.3, which the PyPI page still displays. Linux and macOS have not yet been benchmarked.
 
 ## License
 
-MIT, the same as the OWASP Hunting repository.
+MIT. See [LICENSE](LICENSE). The OWASP Hunting payload content is governed by the repository's own license and [CONTRIBUTING.md](../CONTRIBUTING.md).

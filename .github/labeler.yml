@@ -39,6 +39,13 @@ maintenance:
           - ".gitignore"
           - "VERSION"
 
+# Changes to the MCP server package (mcp/) or its CI and release workflows.
+mcp:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "mcp/**"
+          - ".github/workflows/mcp-*.yml"
+
 # A PR that introduces a new top-level category directory.
 #
 # This works by exclusion: it matches only when EVERY changed file sits one
@@ -120,4 +127,5 @@ new-category:
               - "!Secrets-Exposure/**"
               - "!Discovery-Wordlists/**"
               - "!.github/**"
+              - "!mcp/**"
               - "!scripts/**"
