@@ -19,6 +19,71 @@ Establish the baseline: how many failed attempts are accepted, what the block re
 ## Payloads
 See `rate-limit-bypass-payloads.txt` for header, path, identifier, batching and CAPTCHA tests. Replace example hosts and parameter names with the target's.
 
+## Local Limiter Window Check
+
+Before testing bypasses, confirm the baseline: the limiter allows the configured quota, rejects the next request, and frees the quota exactly at the documented reset time. The script below runs a fixed-window limiter (3 requests per 60 seconds) against a fake clock, so the check is instant and sends no traffic. It also checks that another client has its own quota and that `Retry-After` counts down to the reset. It uses only the Python standard library.
+
+```python
+QUOTA, WINDOW = 3, 60  # 3 requests per 60-second fixed window
+
+
+class FakeClock:
+    def __init__(self, now=1_000.0):
+        self.now = now
+
+    def advance(self, seconds):
+        self.now += seconds
+
+
+class FixedWindowLimiter:
+    def __init__(self, clock):
+        self.clock = clock
+        self.windows = {}  # client id -> (window start, count)
+
+    def check(self, client):
+        now = self.clock.now
+        start, count = self.windows.get(client, (now, 0))
+        if now >= start + WINDOW:
+            start, count = now, 0
+        if count >= QUOTA:
+            return 429, int(start + WINDOW - now)  # status, Retry-After seconds
+        self.windows[client] = (start, count + 1)
+        return 200, None
+
+
+clock = FakeClock()
+limiter = FixedWindowLimiter(clock)
+
+results = [limiter.check("client-a")[0] for _ in range(QUOTA)]
+assert results == [200] * QUOTA, results
+status, retry_after = limiter.check("client-a")
+assert (status, retry_after) == (429, WINDOW), (status, retry_after)
+assert limiter.check("client-b")[0] == 200, "another client has its own quota"
+
+clock.advance(WINDOW - 1)
+status, retry_after = limiter.check("client-a")
+assert (status, retry_after) == (429, 1), "still limited one second before the reset"
+
+clock.advance(1)
+assert limiter.check("client-a")[0] == 200, "quota is available again at the reset time"
+
+print(f"within quota: {results}")
+print(f"request {QUOTA + 1}: 429, Retry-After {WINDOW}")
+print("1 s before reset: 429, Retry-After 1")
+print("at reset: 200")
+```
+
+A passing run prints the following and exits with status 0:
+
+```text
+within quota: [200, 200, 200]
+request 4: 429, Retry-After 60
+1 s before reset: 429, Retry-After 1
+at reset: 200
+```
+
+Any other result raises an `AssertionError`, for example if a fourth request is allowed, or if the quota is still exhausted at the reset time. To check your own limiter, inject or mock its clock in the same way and replace `QUOTA` and `WINDOW` with its configured values.
+
 ## References
 - [OWASP API Security Top 10: Unrestricted Resource Consumption](https://owasp.org/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption/)
 - [OWASP Blocking Brute Force Attacks](https://owasp.org/www-community/controls/Blocking_Brute_Force_Attacks)
