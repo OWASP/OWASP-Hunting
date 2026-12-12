@@ -10,7 +10,7 @@ APP_AUTHOR: Final = "OWASP"
 ENV_PREFIX: Final = "OWASP_HUNTING_MCP_"
 UPSTREAM_REPOSITORY: Final = "OWASP/OWASP-Hunting"
 UPSTREAM_URL: Final = "https://github.com/OWASP/OWASP-Hunting"
-WEBSITE_URL: Final = "https://hunting.0d4y.dev/"
+WEBSITE_URL: Final = "https://owasp.org/projects/hunting"
 
 # Bump when the on-disk index layout or semantics change.
 # Bump whenever chunking, section naming or any stored record changes. Incremental updates
