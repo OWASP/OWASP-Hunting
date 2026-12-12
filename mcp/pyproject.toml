@@ -41,7 +41,7 @@ neural = [
 
 [project.urls]
 Repository = "https://github.com/OWASP/OWASP-Hunting"
-Website = "https://hunting.0d4y.dev/"
+Homepage = "https://owasp.org/projects/hunting"
 Issues = "https://github.com/OWASP/OWASP-Hunting/issues"
 
 [project.scripts]
