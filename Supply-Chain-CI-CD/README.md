@@ -19,6 +19,84 @@ Test only repositories and registries you own or are explicitly authorised to te
 ## Payloads
 See `supply-chain-ci-payloads.txt` for detection commands, vulnerable workflow patterns and inert callback packages. Use unique tokens and your own callback host.
 
+## Remediation
+
+### 1. **Resolve Dependencies from Controlled Sources**
+- Configure package managers to use a single private feed or proxy rather than querying several registries and picking the highest version
+- Use scoped names or reserved ID prefixes for internal packages (for example scoped npm packages or NuGet ID prefixes), and map each scope to the private registry explicitly
+- Reserve internal package names on public registries where the ecosystem allows it
+- Review new dependencies before adding them: check the exact name against the project you intended, and check maintenance and ownership
+
+### 2. **Pin and Verify Dependencies**
+- Commit lockfiles and install from them in CI so the build fails if the lockfile and manifest disagree (for example `npm ci`)
+- Verify package hashes where the tooling supports it (for example pip hash-checking mode with `--require-hashes`)
+- Commit the package-manager configuration that controls registries and scopes (such as `.npmrc`) so CI uses the same settings as developers
+- Pin container base images to an immutable digest rather than a mutable tag, and update the digest through reviewed changes
+
+### 3. **Limit Install-Time Code Execution**
+- Disable lifecycle scripts by default where the package manager allows it (for example `ignore-scripts=true` for npm), and allow them only for packages that need them
+- Where the ecosystem allows it, prefer prebuilt binary distributions over source distributions that run build code at install time (for example pip `--only-binary :all:`)
+
+### 4. **Never Put Untrusted Input Directly into Scripts**
+Issue titles, PR titles, branch names and comment bodies are attacker-controlled. Pass them to a step through an intermediate environment variable, or to an action as an argument, instead of expanding them inside the script text:
+```yaml
+# Vulnerable: the expression is expanded into the shell script
+- run: echo "${{ github.event.pull_request.title }}"
+
+# Safer: the value is passed as data through an environment variable
+- env:
+    TITLE: ${{ github.event.pull_request.title }}
+  run: echo "$TITLE"
+```
+Quote shell variables, and have code scanning check workflow files for this pattern.
+
+### 5. **Handle Privileged Triggers Carefully**
+- Avoid `pull_request_target` and `workflow_run` unless the workflow needs the privileged context
+- Never check out or execute code from a fork or other untrusted pull request in a workflow that has secrets or write access
+- Treat artifacts produced by other workflows as untrusted input
+- Split work into an unprivileged workflow that builds and tests untrusted code and a separate privileged workflow that only consumes its vetted output
+
+### 6. **Apply Least Privilege to Pipeline Credentials**
+- Set the default CI token permissions to read-only and grant extra permissions per job
+- Prefer short-lived credentials issued through OIDC federation over long-lived cloud keys stored as CI variables
+- Scope each secret to the environment and job that needs it, and use required reviewers on environments that hold deployment secrets
+- Give deployment identities only the operations and resources they need
+
+### 7. **Pin and Audit Third-Party Actions and Plug-Ins**
+- Pin third-party actions to a full-length commit SHA, not a tag or branch, and pin tags only for creators you trust
+- Read the source of an action before adopting it, and keep pinned versions current through reviewed update pull requests (for example Dependabot version updates)
+- Vet CI server plug-ins like any other software, keep them patched, and remove ones that are no longer needed
+
+### 8. **Harden Runners and Build Environments**
+- Do not use self-hosted runners for public repositories, because anyone who can open a pull request can run code on them
+- Run builds in ephemeral, isolated environments (for example just-in-time runners or fresh VMs and containers) and do not share build caches across trust levels
+- Keep secrets and sensitive network access off runner machines
+- Segregate build infrastructure from other networks and remove unused services
+
+### 9. **Keep Secrets Out of Repositories, Logs and Artifacts**
+- Do not hardcode secrets in source or pipeline configuration, and scan commits, build logs, artifacts and image layers for them
+- Do not print secrets or pass them on command lines
+- If a secret reaches a log, repository or artifact, delete the exposed copy and rotate the secret, because log redaction is not guaranteed
+- Rotate pipeline secrets on a schedule and keep an inventory of what is stored and who owns it
+
+### 10. **Protect the Source Repository and CI Server**
+- Require reviewed pull requests, protected branches and signed commits, and do not enable auto-merge on code that deploys
+- Require review of workflow and pipeline files (for example with `CODEOWNERS`), and keep pipeline configuration under version control
+- Require MFA and authenticated access to the CI server, restrict network access to it, and keep the server and its operating system patched
+- Require manual approval before production deployment
+
+### 11. **Verify Artifacts Before Deployment**
+- Generate provenance for builds (for example SLSA provenance) and verify it before deploying
+- Sign release artifacts and verify signatures at the point of consumption
+- Publish through a private artifact repository that cannot be bypassed, and scan the final build output for secrets and unexpected components
+
+### 12. **Monitor and Respond**
+- Keep an inventory of dependencies and build tools, and monitor them for known vulnerabilities
+- Send CI, SCM and artifact-repository logs to a central system and alert on anomalies such as unexpected outbound connections or changes to workflow files
+- Use tools that flag risky pipeline practices, such as code scanning of workflows or OpenSSF Scorecard
+
+**Related OWASP cheat sheets:** [Software Supply Chain Security](https://cheatsheetseries.owasp.org/cheatsheets/Software_Supply_Chain_Security_Cheat_Sheet.html), [CI/CD Security](https://cheatsheetseries.owasp.org/cheatsheets/CI_CD_Security_Cheat_Sheet.html), [NPM Security](https://cheatsheetseries.owasp.org/cheatsheets/NPM_Security_Cheat_Sheet.html) and [Secrets Management](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html).
+
 ## References
 - [OWASP Software Supply Chain Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Software_Supply_Chain_Security_Cheat_Sheet.html)
 - [GitHub: Security hardening for GitHub Actions](https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions)
