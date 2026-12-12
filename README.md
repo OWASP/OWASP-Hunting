@@ -2,6 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![Discord](https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&logoColor=white)](https://discord.gg/dgaDBJcWbG)
+[![PyPI](https://img.shields.io/pypi/v/owasp-hunting?logo=pypi&logoColor=white&label=PyPI)](https://pypi.org/project/owasp-hunting/)
 
 Version: **1.0.4** | [Changelog](./CHANGELOG.md)
 
