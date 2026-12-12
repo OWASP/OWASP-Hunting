@@ -1,0 +1,101 @@
+name: mcp-release
+
+# Builds, validates and publishes the owasp-hunting package (mcp/) to PyPI.
+#
+# - Manual runs (workflow_dispatch) are a DRY RUN by default: build, validate, test, no upload.
+# - Publishing happens only for a tag named mcp-vMAJOR.MINOR.PATCH whose version matches
+#   mcp/pyproject.toml, and only after the 'pypi' environment approval.
+# - Uses PyPI Trusted Publishing (OIDC). No API token is stored in the repository.
+
+on:
+  push:
+    tags: ["mcp-v*"]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Upload to PyPI (false = dry run)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build and validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mcp
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install uv
+        run: pip install "uv==0.13.13"
+
+      - name: Check release metadata (and the tag, when publishing)
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            python scripts/check_release.py --tag "$TAG"
+          else
+            python scripts/check_release.py
+          fi
+
+      - name: Lock and test
+        run: |
+          uv sync --locked
+          uv run ruff check src tests
+          uv run ruff format --check src tests
+          uv run mypy src
+          uv run pytest --cov --cov-fail-under=90
+
+      - name: Build
+        run: |
+          uv build
+          uv run --with twine twine check --strict dist/*
+
+      - name: Install the built wheel in a clean environment and smoke test
+        run: |
+          python -m venv "$RUNNER_TEMP/smoke"
+          "$RUNNER_TEMP/smoke/bin/pip" install -q dist/*.whl
+          cd "$RUNNER_TEMP" && "$RUNNER_TEMP/smoke/bin/owasp-hunting-mcp" --version
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mcp-dist
+          path: mcp/dist/*
+          if-no-files-found: error
+
+  publish:
+    name: publish to PyPI
+    needs: build
+    if: >-
+      startsWith(github.ref, 'refs/tags/mcp-v') ||
+      (github.event_name == 'workflow_dispatch' && inputs.publish)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: pypi
+      url: https://pypi.org/project/owasp-hunting/
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mcp-dist
+          path: dist
+
+      - name: Publish (Trusted Publishing)
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist/
