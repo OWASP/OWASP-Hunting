@@ -16,6 +16,45 @@ Rate limiting, account lockout and CAPTCHA protect login, reset, verification, s
 ## Testing Approach
 Establish the baseline: how many failed attempts are accepted, what the block response looks like, and how long it lasts. Then change one variable at a time (header, path, case, method, content type) and see whether the counter restarts. Use test accounts and a small cap; the goal is to show that the limit can be evaded, not to attack real accounts or exhaust a service. For CAPTCHA, test removal, reuse, empty and stale tokens, and whether an alternative client or endpoint skips it.
 
+## Remediation
+
+### 1. **Use the Right Limit Keys**
+- Apply rate limits at several keys, not only the client IP: per IP as a coarse floor, per endpoint, and per account or identity. The login endpoint deserves a tighter limit than the home page
+- For login, use two independent buckets that must both be under their thresholds: one per username, which protects a targeted account from a distributed attack, and one per IP (or IP and network), which limits sweeps that try one password per account
+- Do not key one bucket on the combination of IP and username, because that creates a separate bucket per pair and lets one IP try the threshold against unlimited usernames before any limit fires
+- Use a token-bucket or sliding-window algorithm, and avoid fixed-window counters because they allow bursts at the window boundary
+- Associate failed-login counters with the account itself, not only with the source IP address, so spreading attempts over many addresses does not avoid the limit
+
+### 2. **Do Not Trust Client-Supplied IP Headers**
+- Client-chosen headers such as `Forwarded` and `X-Forwarded-*` must not decide the limit key. Use them only when they come from your own proxies, and have the proxy at the edge remove any that arrive from clients
+
+### 3. **Count Operations, Not Just Requests**
+- A limit that counts raw HTTP requests can be bypassed when many operations travel in one request. GraphQL batching is the known example: it allows brute force of passwords, one-time codes and session tokens, and enumeration of objects, in very few network requests
+- Enforce limits in application code on the number of objects or operations requested, prevent batching for sensitive objects such as usernames, emails, passwords, OTPs and session tokens, and limit how many operations can run in one request
+
+### 4. **Treat Account Identifiers Consistently**
+- Decide how identifiers are canonicalized and compared, for example email case and Unicode forms, and apply the same policy in registration, login, reset and recovery, so variants of one identifier share one counter
+
+### 5. **Apply the Same Protection on Every Entry Point**
+- Enforce the same limits and challenges on the web form, the API and the mobile application. A common gap is a separate API or mobile login that skips a control that the web form has
+- Layer the defense: edge controls such as a CDN or WAF, plus session-aware and identity-bound limits in the application. Do not rely on a single edge product
+
+### 6. **Design Lockout and Responses Carefully**
+- Choose the lockout threshold, observation window and duration deliberately. Consider exponentially increasing lockout durations, and design lockout so it cannot be abused to deny service to other users
+- When a limit is hit, return a generic `429 Too Many Requests`. Avoid `Retry-After` values precise enough to schedule retries against, and do not reveal which limit fired or how many attempts remain
+- Prefer a graduated response to hard-blocking on the first signal, which gives attackers a clean signal to iterate against
+
+### 7. **Use CAPTCHA and Challenges Correctly**
+- Treat visible CAPTCHAs as a last-resort step-up, not a primary defense. They can be solved by machine learning and by human solving services, and showing one on every login attempt harms usability
+- Validate every challenge token on the server, require a success result, and check the expected host name and action. Reject unknown, expired and already-used tokens and prevent concurrent reuse
+- Keep challenge parameters, difficulty and expiry under server control, and do not accept a CAPTCHA parameter that the client can omit or set to a fixed value
+- Consider stronger signals, such as breached-password checks, multi-factor authentication on suspicious patterns, and WebAuthn for high-value flows
+
+### 8. **Log and Monitor Limit Decisions**
+- Log decisions together with the signals behind them, and build dashboards that show anomalies. Rules you cannot see are rules you cannot tune
+
+**Related OWASP cheat sheets:** [Authentication](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html), [Bot Management and Anti-Automation](https://cheatsheetseries.owasp.org/cheatsheets/Bot_Management_and_Anti-Automation_Cheat_Sheet.html), [Credential Stuffing Prevention](https://cheatsheetseries.owasp.org/cheatsheets/Credential_Stuffing_Prevention_Cheat_Sheet.html), [Denial of Service](https://cheatsheetseries.owasp.org/cheatsheets/Denial_of_Service_Cheat_Sheet.html), [GraphQL](https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html), [Input Validation](https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html), [Email Validation and Verification](https://cheatsheetseries.owasp.org/cheatsheets/Email_Validation_and_Verification_Cheat_Sheet.html) and [Multifactor Authentication](https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html). See also [CWE-307: Improper Restriction of Excessive Authentication Attempts](https://cwe.mitre.org/data/definitions/307.html).
+
 ## Payloads
 See `rate-limit-bypass-payloads.txt` for header, path, identifier, batching and CAPTCHA tests. Replace example hosts and parameter names with the target's.
 
