@@ -1,6 +1,6 @@
 # Contributing to the OWASP Hunting website
 
-This guide is for the documentation website at https://hunting.0d4y.dev/. The OWASP GitHub Pages URL forwards visitors to that primary domain. Website changes are reviewed against the **`website` branch**. For new security payloads or changes to the canonical payload collection, use the [general contribution guide](./CONTRIBUTING.md) and target `main`.
+This guide is for the documentation website at https://hunting.owasp.org/. Website changes are reviewed against the **`website` branch**. For new security payloads or changes to the canonical payload collection, use the [general contribution guide](./CONTRIBUTING.md) and target `main`.
 
 ## Find the right files
 
@@ -36,13 +36,13 @@ The website's reference data is maintained in its source files. If a change also
    npm run dev
    ```
 
-   Open `http://localhost:3000/OWASP-Hunting/` and inspect the changed page and its navigation.
+   Open `http://localhost:3000/` and inspect the changed page and its navigation.
 
 ## Keep the GitHub Pages export working
 
 This site uses the Next.js App Router with `output: 'export'`. GitHub Pages serves files generated at build time from `out/`; it does not run a Next.js server.
 
-- Keep links and assets working under the `/OWASP-Hunting` base path. `next/link` applies it to internal routes; plain HTML links and references to files in `public/` need the prefix explicitly.
+- Keep internal links and assets working from the domain root, such as `/docs/` and `/_next/`.
 - Generate every dynamic route at build time with `generateStaticParams`. Avoid features that require request-time rendering, API routes, or Server Actions.
 - Preserve `public/.nojekyll`, which allows Pages to serve `_next/` assets. Do not add a `CNAME`; the source site's former domain is archived in `website-source/` and is not the OWASP site domain.
 - Keep payload examples within the project's [responsible-use policy](./DISCLAIMER.md). Never commit secrets or private data.
