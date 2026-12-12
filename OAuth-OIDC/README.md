@@ -154,7 +154,7 @@ redirect = auth.authorize(client.start_login(session))
 now[0] += STATE_TTL + 1
 assert client.callback(session, redirect) == (400, "invalid_state") and "user" not in session
 
-print("expected state: 200 signed_in, then the same callback again: 400 invalid_state")
+print("expected state: 200 signed_in, then the same state again: 400 invalid_state")
 print("missing state: 400 invalid_state, no user in session")
 print(f"stale state (> {STATE_TTL} s): 400 invalid_state, no user in session")
 ```
@@ -162,7 +162,7 @@ print(f"stale state (> {STATE_TTL} s): 400 invalid_state, no user in session")
 A passing run prints the following and exits with status 0:
 
 ```text
-expected state: 200 signed_in, then the same callback again: 400 invalid_state
+expected state: 200 signed_in, then the same state again: 400 invalid_state
 missing state: 400 invalid_state, no user in session
 stale state (> 300 s): 400 invalid_state, no user in session
 ```
