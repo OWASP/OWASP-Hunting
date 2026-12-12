@@ -109,6 +109,18 @@ def test_update_reports_up_to_date(settings, paths, built, capsys) -> None:  # t
     assert report["action"] == "up_to_date"
 
 
+def test_doctor_does_not_fail_on_a_non_primary_platform(
+    settings, paths, built, capsys, monkeypatch
+) -> None:  # type: ignore[no-untyped-def]
+    monkeypatch.setattr("platform.system", lambda: "Darwin")
+    code = main(["doctor", *_flags(settings, paths.index_root, paths.cache), "--json"])
+    payload = json.loads(capsys.readouterr().out)
+    row = next(c for c in payload["checks"] if c["check"] == "os-support")
+    assert row["ok"] is False and row["required"] is False
+    assert "not a primary supported platform" in row["detail"]
+    assert code == EXIT_OK and payload["ok"] is True
+
+
 def test_doctor_reports_checks_and_exit_status(settings, paths, built, capsys) -> None:  # type: ignore[no-untyped-def]
     flags = _flags(settings, paths.index_root, paths.cache)
     code = main(["doctor", *flags, "--json"])

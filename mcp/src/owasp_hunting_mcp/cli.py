@@ -400,13 +400,13 @@ def cmd_doctor(args: argparse.Namespace) -> int:
             except IndexDataError as exc:
                 checks.append(_check("index", False, str(exc)))
         checks.append(_model_check(settings, paths))
-        checks.append(
-            _check(
-                "os-support",
-                platform.system() in ("Windows", "Linux"),
-                f"{platform.system()} {platform.machine()}",
-            )
-        )
+        system = platform.system()
+        primary = system in ("Windows", "Linux")
+        # Windows and Linux are the primary platforms; other systems are advisory, not a failure.
+        detail = f"{system} {platform.machine()}"
+        if not primary:
+            detail += " (not a primary supported platform; Windows and Linux are)"
+        checks.append(_check("os-support", primary, detail, required=False))
         checks.append(
             _check("network-in-search", True, "none: search is offline by design", required=False)
         )
