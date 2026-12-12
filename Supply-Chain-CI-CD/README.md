@@ -19,6 +19,43 @@ Test only repositories and registries you own or are explicitly authorised to te
 ## Payloads
 See `supply-chain-ci-payloads.txt` for detection commands, vulnerable workflow patterns and inert callback packages. Use unique tokens and your own callback host.
 
+## Local lockfile consistency check
+
+Use the same `npm ci` command used by the website build to check a synthetic package. This example uses two local tarballs, runs offline, and disables lifecycle scripts.
+
+```bash
+(
+  set -eu
+  fixture_dir=$(mktemp -d)
+  trap 'rm -rf "$fixture_dir"' EXIT
+  cd "$fixture_dir"
+
+  mkdir dependency
+  for version in 1.0.0 2.0.0; do
+    printf '{"name":"fixture-dep","version":"%s","private":true}\n' "$version" > dependency/package.json
+    npm pack ./dependency --offline --ignore-scripts
+  done
+
+  cat > package.json <<'JSON'
+{"name":"lockfile-check","version":"1.0.0","private":true,"dependencies":{"fixture-dep":"file:fixture-dep-1.0.0.tgz"}}
+JSON
+
+  npm install --package-lock-only --offline --ignore-scripts --no-audit --no-fund
+  npm ci --offline --ignore-scripts --no-audit --no-fund
+
+  npm pkg set dependencies.fixture-dep=file:fixture-dep-2.0.0.tgz
+  if npm ci --offline --ignore-scripts --no-audit --no-fund > mismatch.log 2>&1; then
+    echo "Expected npm ci to reject the mismatched lockfile." >&2
+    exit 1
+  fi
+  cat mismatch.log
+  grep -Fq 'EUSAGE' mismatch.log
+  grep -Fq 'fixture-dep@1.0.0 does not satisfy fixture-dep@2.0.0' mismatch.log
+)
+```
+
+The first `npm ci` succeeds because the manifest and lockfile agree on version 1.0.0. The second reports `EUSAGE` because the manifest requests version 2.0.0 while the lockfile still records 1.0.0.
+
 ## Remediation
 
 ### 1. **Resolve Dependencies from Controlled Sources**
