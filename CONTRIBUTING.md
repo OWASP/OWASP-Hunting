@@ -67,6 +67,14 @@ New-Category/
 
 Add it to the category list in the top-level [README.md](./README.md).
 
+## MCP server (`mcp/` directory)
+
+Changes to the MCP server follow the same PR rules as the payload content, plus the development gates in [mcp/CONTRIBUTING.md](mcp/CONTRIBUTING.md): formatting, linting, strict type checks, tests with at least 90% coverage, and a clean package build.
+
+- Do not add secrets or private paths to tests, examples or documentation. Use placeholders.
+- Report vulnerabilities in the server privately, as described in [SECURITY.md](./SECURITY.md).
+- Document user-visible changes in [mcp/CHANGELOG.md](mcp/CHANGELOG.md).
+
 ## Duplicate checking
 
 `scripts/check_duplicates.py` runs automatically in CI (`.github/workflows/duplicate-check.yml`) on every PR. It compares added/changed lines in `.txt` payload files against the PR base branch and within the PR itself. Exact duplicates fail the check; whitespace-only matches are advisory because spacing can change payload behavior. Leading and trailing whitespace is preserved for exact comparison. This is a line-based text comparison, not a semantic check or a check of Markdown content. It reads complete file contents via the GitHub API and compares the PR merge base to its head, so it is not intended to run standalone locally.
@@ -159,3 +167,4 @@ Human validation: <what you personally reviewed or tested>
 - [OWASP Testing Guide](https://owasp.org/www-project-web-security-testing-guide/)
 - [DISCLAIMER.md](./DISCLAIMER.md) — legal terms you agree to by contributing
 - [SECURITY.md](./SECURITY.md) — reporting a security issue in this repo itself
+- [MCP server contributing guide](mcp/CONTRIBUTING.md) — development, tests and release process for `mcp/`

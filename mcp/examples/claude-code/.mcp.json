@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "owasp-hunting": {
+      "type": "stdio",
+      "command": "owasp-hunting-mcp",
+      "args": ["serve", "--repo", "/path/to/OWASP-Hunting", "--index-dir", "/path/to/index"],
+      "env": {
+        "OWASP_HUNTING_MCP_NEURAL_ENABLED": "false"
+      }
+    }
+  }
+}
