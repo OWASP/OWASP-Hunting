@@ -9,7 +9,7 @@ Contributor fork → PR into OWASP-Hunting:website → merge
 
 The workflow runs only for pushes to `website` or manual dispatch **from `website`** in `OWASP/OWASP-Hunting`. Pull request events cannot access the destination token or run the sync job. The destination is never force-pushed or rebased.
 
-The OWASP GitHub Pages URL forwards browser visitors to `https://hunting.0d4y.dev/`, preserving the route, query, and fragment. The forwarding script runs only on `owasp.github.io` and is included only in the OWASP build; the deployment mirror does not redirect to itself. GitHub Pages serves this as a browser redirect, so it requires JavaScript.
+GitHub Pages serves the OWASP deployment at the root of `https://hunting.owasp.org/`. GitHub Pages manages the redirect from the default `owasp.github.io` project URL to the configured custom domain.
 
 ## Current destination state
 
@@ -27,7 +27,7 @@ These destination-specific files are preserved:
 
 | Destination file or setting | Why it stays on the destination |
 | --- | --- |
-| `next.config.ts` | The destination has no `/OWASP-Hunting` base path and retains its own build settings. |
+| `next.config.ts` | The destination retains its own build settings. |
 | `src/lib/site-variant.ts` | Defines the destination URL and empty base path. The first sync creates it from `public/CNAME` if it does not exist. Later syncs preserve it. |
 | `CNAME`, `public/CNAME`, `public/robots.txt` | Keep the destination domain and indexing rules. |
 | `.github/`, `README.md`, `AGENTS.md`, `CLAUDE.md`, `.gitignore`, `netlify.toml` if present | Keep destination workflows, documentation, developer instructions, ignore rules, and hosting configuration. |

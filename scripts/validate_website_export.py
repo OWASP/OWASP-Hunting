@@ -7,7 +7,6 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 
-BASE_PATH = "/OWASP-Hunting"
 EXPORT = Path("out")
 
 
@@ -75,11 +74,7 @@ def main() -> None:
             if not url.startswith("/") or url.startswith("//"):
                 continue
             path = unquote(urlsplit(url).path)
-            if path != BASE_PATH and not path.startswith(BASE_PATH + "/"):
-                errors.add(f"{page}: missing base path: {url}")
-                continue
-            relative = path.removeprefix(BASE_PATH).lstrip("/")
-            target = EXPORT / relative
+            target = EXPORT / path.lstrip("/")
             if target.is_dir():
                 target = target / "index.html"
             if not target.is_file():
