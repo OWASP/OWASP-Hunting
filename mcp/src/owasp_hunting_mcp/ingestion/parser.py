@@ -129,23 +129,34 @@ def _payload_sections(lines: list[str]) -> list[_Section]:
 
 
 def _markdown_sections(lines: list[str]) -> list[_Section]:
+    """Split on headings (levels 1-3). A level-3 heading inside a level-1/2 section is named
+    ``Parent > Child`` so that section-based lookups (for example Remediation) still see the
+    parent heading, which is where the author put the topic."""
     sections: list[_Section] = []
     current: _Section | None = None
+    parent = ""
     in_fence = False
     for idx, line in enumerate(lines):
         if _FENCE.match(line):
             in_fence = not in_fence
         match = None if in_fence else _MD_HEADING.match(line.strip())
         if match:
+            level = len(match.group(1))
+            text = match.group(2).strip()
+            if level <= 2:
+                parent = text
+                name = text
+            else:
+                name = f"{parent} > {text}" if parent else text
             if current is not None and any(ln.strip() for ln in current.lines[1:]):
                 sections.append(current)
-                current = _Section(match.group(2).strip(), idx, [line])
+                current = _Section(name, idx, [line])
             elif current is not None:
                 # Heading with no body yet: fold it into the next heading.
                 current.lines.append(line)
-                current.heading = match.group(2).strip()
+                current.heading = name
             else:
-                current = _Section(match.group(2).strip(), idx, [line])
+                current = _Section(name, idx, [line])
             continue
         if current is None:
             current = _Section("", idx, [])

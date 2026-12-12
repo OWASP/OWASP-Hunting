@@ -6,6 +6,28 @@ otherwise maintained separately. Longer release notes are in `RELEASE_NOTES_v*.m
 
 ## [Unreleased]
 
+## [1.0.4] - 2026-12-12
+
+Full notes: [RELEASE_NOTES_v1.0.4.md](RELEASE_NOTES_v1.0.4.md). The payload collection is unchanged. This release ships the MCP server as the PyPI package [`owasp-hunting` 1.0.4](https://pypi.org/project/owasp-hunting/1.0.4/) and adds CI and a gated release workflow for it.
+
+### Added
+
+- MCP server for AI agents (`mcp/`, `pip install owasp-hunting`): 15 tools, 7 resources and 8 prompts over STDIO, with hybrid retrieval and source-attributed results.
+- CI for the MCP package on Ubuntu, Windows and macOS (Python 3.11 to 3.13) and a PyPI release workflow that uploads only for an approved release.
+- Client setup guide for Claude Code, Codex, OpenCode, Claude Desktop, Cursor, VS Code and MCP Inspector.
+
+### Changed
+
+- The root README and CONTRIBUTING describe the MCP server and how to contribute to it.
+
+### Fixed
+
+- Retrieval, index-lock recovery, CLI and cross-platform type-checking defects in the MCP server (see `mcp/CHANGELOG.md`).
+
+### Security
+
+- Replaced `orjson`, which had four advisories and no fixed release, with the standard library in the MCP package.
+
 ## [1.0.3] - 2026-12-09
 
 Full notes: [RELEASE_NOTES_v1.0.3.md](RELEASE_NOTES_v1.0.3.md). The collection has 65 categories, 85 payload and reference files and 10,751 payload entries.

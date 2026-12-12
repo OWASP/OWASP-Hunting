@@ -3,7 +3,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 [![Discord](https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&logoColor=white)](https://discord.gg/dgaDBJcWbG)
 
-Version: **1.0.3** | [Changelog](./CHANGELOG.md)
+Version: **1.0.4** | [Changelog](./CHANGELOG.md)
 
 An open-source security testing and vulnerability research reference for security researchers, penetration testers, bug bounty hunters, and developers. [OWASP repository](https://github.com/OWASP/OWASP-Hunting).
 
@@ -102,9 +102,23 @@ No build or install step — it's plain Markdown and text files. Read a category
 
 Text files retain the existing comment-and-payload format. Some entries are single inputs; others are protocol fragments, escaped HTTP bytes, browser fixtures or commented multi-request sequences. Use each section in its stated context rather than loading every file as a one-line wordlist. Replace lab placeholders with values from systems you control, preserve byte-sensitive framing, and verify the stated expected result. Reference examples are not claims that every target, browser or library is vulnerable.
 
+## MCP server for AI agents
+
+The `mcp/` directory contains **OWASP Hunting MCP**, a local [Model Context Protocol](https://modelcontextprotocol.io/) server. It lets AI agents and developer tools search this collection with source-attributed results, for example the exact file and line range behind each payload or remediation note.
+
+```bash
+pip install owasp-hunting
+owasp-hunting-mcp index build --repo /path/to/OWASP-Hunting
+owasp-hunting-mcp serve --repo /path/to/OWASP-Hunting
+```
+
+- It runs locally, does not execute payloads, does not scan networks, and does not write to the repository.
+- Setup for Claude Code, Codex, OpenCode, Claude Desktop, Cursor, VS Code and MCP Inspector: [mcp/docs/clients.md](mcp/docs/clients.md). Ready-made configuration files are in [mcp/examples](mcp/examples/README.md).
+- Documentation: [mcp/README.md](mcp/README.md) · [installation](mcp/docs/installation.md) · [tools](mcp/docs/tools.md) · [security model](mcp/docs/threat-model.md) · [releasing](mcp/docs/releasing.md).
+
 ## Contributing
 
-See **[CONTRIBUTING.md](./CONTRIBUTING.md)** — workflow, payload standards, PR requirements, and the [AI-assisted contribution policy](./CONTRIBUTING.md#ai-assisted-contributions). This project does not run any AI provider internally; the policy covers contributor AI use only.
+See **[CONTRIBUTING.md](./CONTRIBUTING.md)**(./CONTRIBUTING.md)** — workflow, payload standards, PR requirements, and the [AI-assisted contribution policy](./CONTRIBUTING.md#ai-assisted-contributions). This project does not run any AI provider internally; the policy covers contributor AI use only.
 
 ## Community
 
@@ -122,4 +136,4 @@ MIT — see [LICENSE](./LICENSE). Copyright OWASP.
 
 ## Resources
 
-[Project repository](https://github.com/OWASP/OWASP-Hunting) · [Discord community](https://discord.gg/dgaDBJcWbG) · [OWASP Top 10](https://owasp.org/www-project-top-ten/) · [OWASP API Security Top 10](https://owasp.org/API-Security/editions/2023/en/0x00-header/) · [OWASP Testing Guide](https://owasp.org/www-project-web-security-testing-guide/)
+[Project repository](https://github.com/OWASP/OWASP-Hunting) · [Discord community](https://discord.gg/dgaDBJcWbG) · [OWASP Top 10](https://owasp.org/www-project-top-ten/) · [OWASP API Security Top 10](https://owasp.org/API-Security/editions/2023/en/0x00-header/) · [OWASP Testing Guide](https://owasp.org/www-project-web-security-testing-guide/) · [PyPI: owasp-hunting](https://pypi.org/project/owasp-hunting/)
