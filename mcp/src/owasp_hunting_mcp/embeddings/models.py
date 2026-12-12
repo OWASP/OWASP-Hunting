@@ -26,8 +26,9 @@ ALLOWED_LICENSES = frozenset({"mit", "apache-2.0", "bsd-3-clause"})
 class ModelSpec:
     name: str
     role: str  # "embedding" | "reranker"
-    repo_id: str
-    base_model: str
+    repo_id: str  # ONNX conversion mirror on the Hub
+    base_model: str  # upstream model the conversion comes from
+    upstream_repo_id: str  # where the license is declared
     files: dict[str, str]  # local name -> path in the source repository
     expected_license: str
     pooling: str = "cls"
@@ -42,6 +43,7 @@ KNOWN_MODELS: dict[str, ModelSpec] = {
         role="embedding",
         repo_id="Xenova/bge-small-en-v1.5",
         base_model="BAAI/bge-small-en-v1.5",
+        upstream_repo_id="BAAI/bge-small-en-v1.5",
         files={"model.onnx": "onnx/model_quantized.onnx", "tokenizer.json": "tokenizer.json"},
         expected_license="mit",
         pooling="cls",
@@ -53,7 +55,8 @@ KNOWN_MODELS: dict[str, ModelSpec] = {
         name="ms-marco-MiniLM-L-6-v2",
         role="reranker",
         repo_id="Xenova/ms-marco-MiniLM-L-6-v2",
-        base_model="cross-encoder/ms-marco-MiniLM-L-6-v2",
+        base_model="cross-encoder/ms-marco-MiniLM-L6-v2",
+        upstream_repo_id="cross-encoder/ms-marco-MiniLM-L6-v2",
         files={"model.onnx": "onnx/model_quantized.onnx", "tokenizer.json": "tokenizer.json"},
         expected_license="apache-2.0",
         max_length=512,
@@ -145,7 +148,11 @@ def provision_from_directory(
 def provision_from_hub(
     models_root: Path, name: str, revision: str | None = None
 ) -> Path:  # pragma: no cover - network
-    """Download pinned files from the Hugging Face Hub (explicit, one-time, needs network)."""
+    """Download pinned files from the Hugging Face Hub (explicit, one-time, needs network).
+
+    The license is read from the *upstream* model (the ONNX mirror often declares none) and must
+    match the spec's expected license and the allow-list. Both revisions are recorded.
+    """
     try:
         from huggingface_hub import HfApi, hf_hub_download
     except ImportError:
@@ -153,25 +160,33 @@ def provision_from_hub(
             "Install the neural extra first: uv sync --extra neural"
         ) from None
     spec = spec_for(name)
-    info = HfApi().model_info(spec.repo_id, revision=revision)
-    card = getattr(info, "card_data", None) or getattr(info, "cardData", None) or {}
+    api = HfApi()
+    upstream = api.model_info(spec.upstream_repo_id)
+    card = getattr(upstream, "card_data", None) or getattr(upstream, "cardData", None) or {}
     license_id = str(
         card.get("license", "") if isinstance(card, dict) else getattr(card, "license", "")
     ).lower()
-    if license_id not in ALLOWED_LICENSES or license_id != spec.expected_license:
+    if license_id != spec.expected_license or license_id not in ALLOWED_LICENSES:
         raise ConfigurationError(
-            f"{spec.repo_id} reports license {license_id or 'unknown'!r}; expected "
+            f"{spec.upstream_repo_id} reports license {license_id or 'unknown'!r}; expected "
             f"{spec.expected_license!r}. Refusing to provision."
         )
+    mirror = api.model_info(spec.repo_id, revision=revision)
     target = model_path(models_root, name)
     target.mkdir(parents=True, exist_ok=True)
     for local, remote in spec.files.items():
-        downloaded = hf_hub_download(spec.repo_id, remote, revision=info.sha)
+        downloaded = hf_hub_download(spec.repo_id, remote, revision=mirror.sha)
         shutil.copyfile(downloaded, target / local)
     write_manifest(
         target,
         spec,
-        {"type": "huggingface", "repo_id": spec.repo_id, "revision": info.sha},
+        {
+            "type": "huggingface",
+            "repo_id": spec.repo_id,
+            "revision": mirror.sha,
+            "upstream_repo_id": spec.upstream_repo_id,
+            "upstream_revision": upstream.sha,
+        },
         license_id,
     )
     return target

@@ -13,4 +13,4 @@ htmlcov/
 .benchmarks/
 # Generated indexes and models live in platform cache/data dirs, never here.
 .owasp-hunting-mcp/
-models/
+/models/

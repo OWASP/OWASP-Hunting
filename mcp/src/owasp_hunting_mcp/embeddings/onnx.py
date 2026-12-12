@@ -87,7 +87,7 @@ class OnnxEmbedder:
         return np.vstack(out) if out else np.empty((0, 0), dtype=np.float32)
 
     def encode_query(self, text: str) -> npt.NDArray[np.float32]:
-        return self.encode([self.query_prefix + text])[0]
+        return np.asarray(self.encode([self.query_prefix + text])[0], dtype=np.float32)
 
 
 class OnnxCrossEncoder:

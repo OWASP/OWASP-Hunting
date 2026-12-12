@@ -14,14 +14,28 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from owasp_hunting_mcp.constants import ENV_PREFIX
-from owasp_hunting_mcp.exceptions import ConfigurationError
+from owasp_hunting_mcp.exceptions import ConfigurationError, RepositoryError
 from owasp_hunting_mcp.platform import paths as platform_paths
 
-Mode = Literal["fast", "balanced", "deep"]
+SearchMode = Literal["lexical", "semantic", "hybrid"]
 LogLevel = Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"]
 
 CONFIG_FILE_ENV = f"{ENV_PREFIX}CONFIG"
 MAX_CONFIG_FILE_BYTES = 256 * 1024
+
+# Environment variable names required by the project specification, mapped to settings.
+ENV_ALIASES: dict[str, str] = {
+    "OWASP_HUNTING_REPO_PATH": "repository_dir",
+    "OWASP_HUNTING_CACHE_DIR": "cache_dir",
+    "OWASP_HUNTING_SEARCH_MODE": "search_mode",
+    "OWASP_HUNTING_EMBEDDING_MODEL": "neural_model_name",
+    "OWASP_HUNTING_LOG_LEVEL": "log_level",
+    "OWASP_HUNTING_MAX_RESULTS": "max_results",
+    "OWASP_HUNTING_CACHE_SIZE": "cache_capacity",
+    "OWASP_HUNTING_OFFLINE": "offline",
+    "OWASP_HUNTING_REQUEST_TIMEOUT": "request_timeout_s",
+    "OWASP_HUNTING_MAX_CONCURRENCY": "max_concurrency",
+}
 
 
 class Settings(BaseModel):
@@ -36,7 +50,9 @@ class Settings(BaseModel):
     cache_dir: Path | None = Field(default=None, description="Scratch/cache directory.")
     model_dir: Path | None = Field(default=None, description="Provisioned neural models.")
 
-    default_mode: Mode = "balanced"
+    search_mode: SearchMode = Field(
+        default="hybrid", description="Default retrieval mode: lexical, semantic or hybrid."
+    )
     max_query_length: int = Field(default=512, ge=8, le=4096)
     max_results: int = Field(default=50, ge=1, le=200)
     default_limit: int = Field(default=10, ge=1, le=200)
@@ -45,11 +61,11 @@ class Settings(BaseModel):
     cache_capacity: int = Field(default=512, ge=0, le=100_000)
     retrieval_deadline_ms: float = Field(default=40.0, gt=0, le=10_000)
     max_concurrency: int = Field(default=4, ge=1, le=64)
+    request_timeout_s: float = Field(default=10.0, gt=0, le=300)
     candidate_pool: int = Field(default=100, ge=10, le=2000)
 
-    bm25_k1: float = Field(default=1.5, gt=0, le=5)
-    bm25_b: float = Field(default=0.75, ge=0, le=1)
-    bm25_method: Literal["lucene", "robertson", "atire", "bm25l", "bm25+"] = "lucene"
+    title_weight: float = Field(default=5.0, gt=0, le=100)
+    section_weight: float = Field(default=2.0, gt=0, le=100)
     ngram_sizes: list[int] = Field(default_factory=lambda: [3])
     ngram_max_df_ratio: float = Field(default=0.6, gt=0, le=1)
     lsa_dimensions: int = Field(default=128, ge=2, le=1024)
@@ -67,7 +83,7 @@ class Settings(BaseModel):
     rerank_budget_ms: float = Field(default=30.0, gt=0, le=10_000)
 
     max_file_bytes: int = Field(default=2 * 1024 * 1024, ge=1024, le=64 * 1024 * 1024)
-    auto_build_index: bool = True
+    auto_build_index: bool = False
     keep_index_versions: int = Field(default=2, ge=1, le=20)
     offline: bool = True
     log_level: LogLevel = "INFO"
@@ -89,9 +105,8 @@ class Settings(BaseModel):
     def index_parameters(self) -> dict[str, Any]:
         """Settings that change index contents; part of the index version."""
         return {
-            "bm25_k1": self.bm25_k1,
-            "bm25_b": self.bm25_b,
-            "bm25_method": self.bm25_method,
+            "title_weight": self.title_weight,
+            "section_weight": self.section_weight,
             "ngram_sizes": list(self.ngram_sizes),
             "ngram_max_df_ratio": self.ngram_max_df_ratio,
             "lsa_dimensions": self.lsa_dimensions,
@@ -124,6 +139,12 @@ def env_overrides(environ: Mapping[str, str] | None = None) -> dict[str, Any]:
     environ = os.environ if environ is None else environ
     found: dict[str, Any] = {}
     for key, raw in environ.items():
+        if key in ENV_ALIASES:
+            try:
+                found[ENV_ALIASES[key]] = _parse_env_value(ENV_ALIASES[key], raw)
+            except ValueError as exc:
+                raise ConfigurationError(f"Invalid value for {key}: {exc}") from None
+            continue
         if not key.startswith(ENV_PREFIX) or key == CONFIG_FILE_ENV:
             continue
         name = key[len(ENV_PREFIX) :].lower()
@@ -201,12 +222,14 @@ def looks_like_repository(path: Path) -> bool:
 
 def discover_repository(start: Path | None = None) -> Path | None:
     """Find the OWASP Hunting checkout: the parent of mcp/ for a source install, then cwd upward."""
-    here = Path(__file__).resolve()
-    candidates: list[Path] = []
-    if len(here.parents) > 3:
-        candidates.append(here.parents[3])
-    base = (start or Path.cwd()).resolve()
-    candidates.extend([base, *base.parents])
+    if start is not None:
+        base = start.resolve()
+        candidates = [base, *base.parents]
+    else:
+        here = Path(__file__).resolve()
+        candidates = [here.parents[3]] if len(here.parents) > 3 else []
+        base = Path.cwd().resolve()
+        candidates.extend([base, *base.parents])
     for candidate in candidates:
         if looks_like_repository(candidate):
             return candidate
@@ -216,15 +239,17 @@ def discover_repository(start: Path | None = None) -> Path | None:
 def resolve_paths(settings: Settings) -> ResolvedPaths:
     repo = settings.repository_dir or discover_repository()
     if repo is None:
-        raise ConfigurationError(
+        raise RepositoryError(
             "OWASP Hunting repository not found. Pass --repo PATH or set "
             f"{ENV_PREFIX}REPOSITORY_DIR to a checkout of {platform_paths.UPSTREAM_HINT}."
         )
     repo = repo.resolve()
+    if repo.is_file():
+        raise RepositoryError(f"Repository path is a file, not a directory: {repo}")
     if not repo.is_dir():
-        raise ConfigurationError(f"Repository directory does not exist: {repo}")
+        raise RepositoryError(f"Repository directory does not exist: {repo}")
     if not looks_like_repository(repo):
-        raise ConfigurationError(
+        raise RepositoryError(
             f"{repo} does not look like an OWASP Hunting checkout (VERSION, README.md and "
             "CONTRIBUTING.md are required)."
         )

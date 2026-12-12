@@ -140,4 +140,5 @@ class LSABackend(RetrievalBackend):
 def _l2_rows(matrix: F32) -> F32:
     norms = np.linalg.norm(matrix, axis=1, keepdims=True)
     norms[norms == 0] = 1.0
-    return (matrix / norms).astype(np.float32)
+    normalised: F32 = (matrix / norms).astype(np.float32)
+    return normalised

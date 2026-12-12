@@ -1,0 +1,12 @@
+[
+  "time based blind sql injection",
+  "reflected cross site scripting",
+  "server side request forgery to cloud metadata",
+  "jwt none algorithm",
+  "open redirect via next parameter",
+  "xml external entity injection",
+  "path traversal with dot dot slash",
+  "cors misconfiguration reflecting origin",
+  "session fixation",
+  "prompt injection against an llm agent"
+]
