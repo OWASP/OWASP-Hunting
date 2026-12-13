@@ -80,6 +80,95 @@ Verify the logged-in subject, issuer, client and granted scope after each operat
 ## Payloads
 See `oauth-oidc-payloads.txt` for parameter variants and two-session sequences. Placeholder codes and tokens must be replaced only with locally issued lab values.
 
+## Local State Lifecycle Check
+
+Before testing flow binding, confirm the baseline: the client accepts the `state` it stored for the session exactly once, and rejects a missing or stale value without signing the user in. The script below uses a mock authorization server and a local callback handler. The client stores a random `state` with its creation time in a test session; the callback removes it on first use and rejects values older than `STATE_TTL`. It uses only the Python standard library and never contacts the network.
+
+```python
+import hmac
+import secrets
+import time
+import urllib.parse
+
+STATE_TTL = 300  # seconds a stored state value stays valid
+
+
+class MockAuthorizationServer:
+    """Issues one-time codes for a synthetic user; never contacts the network."""
+
+    def __init__(self):
+        self.codes = {}
+
+    def authorize(self, url):
+        q = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query))
+        code = secrets.token_urlsafe(16)
+        self.codes[code] = "demo-user"
+        return f"{q['redirect_uri']}?" + urllib.parse.urlencode({"code": code, "state": q["state"]})
+
+    def token(self, code):
+        return self.codes.pop(code)
+
+
+class Client:
+    def __init__(self, auth_server, clock=time.monotonic):
+        self.auth, self.clock = auth_server, clock
+
+    def start_login(self, session):
+        session["oauth_state"] = (secrets.token_urlsafe(32), self.clock())
+        params = {"response_type": "code", "client_id": "demo-client",
+                  "redirect_uri": "http://127.0.0.1/callback", "state": session["oauth_state"][0]}
+        return "http://127.0.0.1/authorize?" + urllib.parse.urlencode(params)
+
+    def callback(self, session, url):
+        q = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query))
+        expected, issued_at = session.pop("oauth_state", (None, 0))  # one use only
+        if (not expected or not hmac.compare_digest(q.get("state", ""), expected)
+                or self.clock() - issued_at > STATE_TTL):
+            return 400, "invalid_state"
+        session["user"] = self.auth.token(q["code"])
+        return 200, "signed_in"
+
+
+now = [1_000.0]
+auth = MockAuthorizationServer()
+client = Client(auth, clock=lambda: now[0])
+
+# 1. Expected state is accepted once.
+session = {}
+login_url = client.start_login(session)
+assert client.callback(session, auth.authorize(login_url)) == (200, "signed_in")
+assert session["user"] == "demo-user"
+del session["user"]
+replay = auth.authorize(login_url)  # same state value, fresh code
+assert client.callback(session, replay) == (400, "invalid_state") and "user" not in session, "state is single-use"
+
+# 2. Missing state.
+session = {}
+redirect = auth.authorize(client.start_login(session))
+no_state = redirect.split("&state=")[0]
+assert client.callback(session, no_state) == (400, "invalid_state") and "user" not in session
+
+# 3. Stale state.
+session = {}
+redirect = auth.authorize(client.start_login(session))
+now[0] += STATE_TTL + 1
+assert client.callback(session, redirect) == (400, "invalid_state") and "user" not in session
+
+print("expected state: 200 signed_in, then the same state again: 400 invalid_state")
+print("missing state: 400 invalid_state, no user in session")
+print(f"stale state (> {STATE_TTL} s): 400 invalid_state, no user in session")
+```
+
+A passing run prints the following and exits with status 0:
+
+```text
+expected state: 200 signed_in, then the same state again: 400 invalid_state
+missing state: 400 invalid_state, no user in session
+stale state (> 300 s): 400 invalid_state, no user in session
+```
+
+Any other result raises an `AssertionError`, for example if the same `state` works twice or if a callback without `state` signs the user in. To check your own client, replay a completed callback URL, remove `state` from a fresh one, and wait past the state lifetime, then confirm the session has no signed-in user after each.
+
 ## References
 - [OWASP OAuth2 Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/OAuth2_Cheat_Sheet.html)
 - [OAuth 2.0 Security Best Current Practice, RFC 9700](https://www.rfc-editor.org/rfc/rfc9700)
