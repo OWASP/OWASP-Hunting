@@ -18,6 +18,76 @@ Inject a harmless marker header (`X-Injected: crlf-marker`) and check whether it
 ## Payloads
 See `crlf-injection-payloads.txt`. Each line is an independent value to place in a parameter, path segment or header. Replace `app.example.test` with a controlled host.
 
+## Local Header Setter Check
+
+Before testing injection through a header, confirm the baseline: the application's header setter keeps ordinary values intact and refuses control characters before anything is written to the response. The script below models a response object with a validating `set_header`. It sets a plain ASCII value and a value with inner spaces and reads both back, then tries values containing CR LF, LF and NUL (written symbolically as `CR`, `LF` and `NUL`) and two invalid header names. It uses only the Python standard library.
+
+```python
+import re
+
+# RFC 9110 field-value: visible ASCII, space and tab; obs-text (0x80-0xFF) is left out here.
+FIELD_NAME = re.compile(r"[!#$%&'*+.^_`|~0-9A-Za-z-]+")
+FIELD_VALUE = re.compile(r"[\x21-\x7e]([\x20-\x7e\t]*[\x21-\x7e])?|")
+
+
+class Response:
+    def __init__(self):
+        self.headers = []
+        self.sent = False
+
+    def set_header(self, name, value):
+        if self.sent:
+            raise RuntimeError("headers already sent")
+        if not FIELD_NAME.fullmatch(name):
+            raise ValueError(f"invalid header name {name!r}")
+        if not FIELD_VALUE.fullmatch(value):
+            raise ValueError(f"invalid header value {value!r}")
+        self.headers.append((name, value))
+
+    def get_header(self, name):
+        return next(v for n, v in self.headers if n.lower() == name.lower())
+
+    def emit(self):
+        self.sent = True
+        return "HTTP/1.1 200 OK\r\n" + "".join(f"{n}: {v}\r\n" for n, v in self.headers) + "\r\n"
+
+
+CR, LF, NUL = "\r", "\n", "\x00"  # control characters, written symbolically
+valid = {"X-Plain": "lab-value-123", "X-Spaces": "value with inner spaces"}
+invalid = [("X-Split", f"lab{CR}{LF}Set-Cookie: injected=1"), ("X-Lf", f"lab{LF}X-Other: 1"),
+           ("X-Nul", f"lab{NUL}"), ("X-Space-Name ", "ok"), ("X-Name:Colon", "ok")]
+
+resp = Response()
+for name, value in valid.items():
+    resp.set_header(name, value)
+    assert resp.get_header(name) == value, "valid values read back unchanged"
+
+rejected = 0
+for name, value in invalid:
+    try:
+        resp.set_header(name, value)
+    except ValueError:
+        rejected += 1
+assert rejected == len(invalid), "every invalid name or value is rejected"
+
+raw = resp.emit()
+assert "injected" not in raw and raw.count("\r\n") == len(valid) + 2, "nothing invalid reached the response"
+
+print("read back:", {n: resp.get_header(n) for n in valid})
+print(f"rejected before emit: {rejected}/{len(invalid)} (CR LF, LF, NUL, space in name, colon in name)")
+print("emitted response has only the valid headers")
+```
+
+A passing run prints the following and exits with status 0:
+
+```text
+read back: {'X-Plain': 'lab-value-123', 'X-Spaces': 'value with inner spaces'}
+rejected before emit: 5/5 (CR LF, LF, NUL, space in name, colon in name)
+emitted response has only the valid headers
+```
+
+Any other result raises an `AssertionError`, for example if the setter accepts a value with CR LF, or if an invalid header reaches the emitted response. The accepted character set follows the RFC 9110 `field-value` grammar without `obs-text`. To check a real framework, call its own header API with the same values and confirm it raises or refuses them before the response is sent.
+
 ## References
 - [OWASP: CRLF Injection](https://owasp.org/www-community/vulnerabilities/CRLF_Injection)
 - [CWE-93: Improper Neutralization of CRLF Sequences](https://cwe.mitre.org/data/definitions/93.html)
