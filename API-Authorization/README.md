@@ -51,6 +51,134 @@ Route examples require matching lab endpoints; a 404 or 200 does not establish a
 ## Payloads
 See `api-authorization-payloads.txt` for JSON bodies, request lines and query/header fragments. Preserve the original request's other headers and authenticated test session.
 
+## Local Permission Matrix Check
+
+Before testing for broken object level authorization, confirm the expected permission matrix with synthetic accounts. The script below runs a small API on `127.0.0.1` with three synthetic users and two dummy records. `olivia` owns `rec-1`, `theo` is on the same team, and `uma` is on another team and owns `rec-2`. It checks each role's read and update status for `rec-1`, and checks that a denied update leaves the record unchanged. It uses only the Python standard library (3.9 or later).
+
+Expected results for `rec-1`:
+
+- Owner: read 200, update 200
+- Teammate: read 200, update 403
+- Outsider: read 404, update 404
+
+The outsider gets 404 rather than 403, so the API does not confirm that another team's record exists.
+
+```python
+import http.client
+import http.server
+import json
+import threading
+
+TOKENS = {  # synthetic bearer token -> (user, team)
+    "tok-owner": ("olivia", "red"),
+    "tok-teammate": ("theo", "red"),
+    "tok-outsider": ("uma", "blue"),
+}
+RECORDS = {
+    "rec-1": {"owner": "olivia", "team": "red", "title": "Red team plan"},
+    "rec-2": {"owner": "uma", "team": "blue", "title": "Blue team plan"},
+}
+
+
+def allowed(user, team, record, action):
+    if record["owner"] == user:
+        return True  # owner: read and update
+    if record["team"] == team:
+        return action == "read"  # teammate: read only
+    return False  # outsider: nothing
+
+
+class Api(http.server.BaseHTTPRequestHandler):
+    def reply(self, status, payload):
+        body = json.dumps(payload).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def authorize(self, action):
+        caller = TOKENS.get(self.headers.get("Authorization", "").removeprefix("Bearer "))
+        if caller is None:
+            return self.reply(401, {"error": "unauthenticated"})
+        record = RECORDS.get(self.path.removeprefix("/records/"))
+        if record is None or not allowed(*caller, record, "read"):
+            return self.reply(404, {"error": "not_found"})  # don't reveal records the caller can't see
+        if not allowed(*caller, record, action):
+            return self.reply(403, {"error": "forbidden"})
+        return record
+
+    def do_GET(self):
+        record = self.authorize("read")
+        if record:
+            self.reply(200, {"title": record["title"]})
+
+    def do_PATCH(self):
+        change = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        record = self.authorize("update")
+        if record:
+            record["title"] = change["title"]
+            self.reply(200, {"title": record["title"]})
+
+    def log_message(self, *args):
+        pass
+
+
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Api)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+
+
+def call(method, token, record, change=None):
+    conn = http.client.HTTPConnection("127.0.0.1", server.server_port)
+    body = json.dumps(change) if change else None
+    conn.request(method, f"/records/{record}", body=body,
+                 headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+    resp = conn.getresponse()
+    payload = json.loads(resp.read())
+    conn.close()
+    return resp.status, payload
+
+
+def title():
+    return call("GET", "tok-owner", "rec-1")[1]["title"]
+
+
+MATRIX = {  # role -> (token, expected read status, expected update status) for rec-1
+    "teammate": ("tok-teammate", 200, 403),
+    "outsider": ("tok-outsider", 404, 404),
+    "owner": ("tok-owner", 200, 200),  # last, so denied updates are checked against the original title
+}
+
+for role, (token, want_read, want_update) in MATRIX.items():
+    before = title()
+    got_read = call("GET", token, "rec-1")[0]
+    got_update = call("PATCH", token, "rec-1", {"title": f"edited by {role}"})[0]
+    assert (got_read, got_update) == (want_read, want_update), (role, got_read, got_update)
+    if got_update != 200:
+        assert title() == before, f"denied update by {role} changed the record to {title()!r}"
+    print(f"{role:<9} read {got_read}  update {got_update}")
+
+assert title() == "edited by owner", title()
+assert call("GET", "tok-owner", "rec-2")[0] == 404, "another team's record must stay hidden"
+assert call("GET", "no-such-token", "rec-1")[0] == 401
+server.shutdown()
+
+print("denied updates left rec-1 unchanged; the owner's update was applied")
+print("rec-2 (other team) for the owner of rec-1: 404; unknown token: 401")
+```
+
+A passing run prints the following and exits with status 0:
+
+```text
+teammate  read 200  update 403
+outsider  read 404  update 404
+owner     read 200  update 200
+denied updates left rec-1 unchanged; the owner's update was applied
+rec-2 (other team) for the owner of rec-1: 404; unknown token: 401
+```
+
+Any other result raises an `AssertionError`, for example if the teammate's update is accepted, or if the record is changed before the permission check rejects the update. To check your own API, use synthetic test accounts and records in a local environment, and set the expected statuses to your documented matrix.
+
 ## References
 - [OWASP API Security Top 10](https://owasp.org/API-Security/editions/2023/en/0x11-t10/)
 - [OWASP Mass Assignment Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet.html)
