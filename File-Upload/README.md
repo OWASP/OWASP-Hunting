@@ -76,6 +76,37 @@ Upload each file to a local test application configured to accept `text/plain`, 
 
 Any deviation from this baseline, such as a mangled `résumé.txt`, a storage path that reuses the uploaded name, or changed bytes, is context for the bypass and path traversal tests above.
 
+## Remediation
+
+### 1. **Allow Only Required File Types**
+- Allow a short list of extensions the feature needs, and reject everything else; never rely on a denylist
+- Check the extension after decoding the filename, and handle double extensions, case variations and trailing dots or spaces
+- Do not trust the client's `Content-Type`; check the file's actual content (magic bytes) and, for images or documents, parse or re-encode it with a maintained library
+
+### 2. **Generate the Stored Filename**
+- Store each upload under a random, server-generated name or identifier, and keep the original name only as metadata
+- Never use the uploaded name to build a path, so `../`, absolute paths and reserved names cannot pick the destination or overwrite files
+
+### 3. **Store Uploads Where They Cannot Run**
+- Keep uploads outside the web root, or on a separate storage service or domain
+- Make the storage location non-executable, and do not let uploads include server configuration files such as `.htaccess` or `web.config`
+- Serve files through a handler that checks authorization and sets `Content-Type` from your allowlist, `Content-Disposition: attachment` where possible, and `X-Content-Type-Options: nosniff`
+
+### 4. **Limit Size and Processing**
+- Set limits on request size, file size, number of files, and image dimensions before processing
+- Check archive contents before extracting them: limit total uncompressed size and file count, and reject entries with absolute paths or `..` (zip slip and zip bombs)
+- Disable external entities when parsing SVG, XML or Office documents (see the XXE category)
+
+### 5. **Scan and Sanitize Content**
+- Scan uploads with anti-malware, and use content disarm and reconstruction (CDR) for document types where it is available
+- Treat HTML and SVG as active content: block them, or serve them only from a sandboxed origin
+
+### 6. **Restrict Who Can Upload**
+- Require authentication and authorization for upload features, and add CSRF protection to upload forms
+- Rate-limit uploads and log the uploader, file identifier and checks applied
+
+**Related OWASP cheat sheets:** [File Upload](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html) and [XML External Entity Prevention](https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html). See also [OWASP Unrestricted File Upload](https://owasp.org/www-community/vulnerabilities/Unrestricted_File_Upload).
+
 ## Payloads
 See `file-upload-payloads.txt` for comprehensive payloads including:
 - Extension bypass techniques
