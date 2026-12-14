@@ -143,8 +143,8 @@ function SidebarSection({
 }) {
   const pathname = usePathname();
   const [collapsedState, setCollapsed] = useState(false);
-  const hasActive = section.items.some((item) => normalizePath(pathname) === normalizePath(item.href));
-  const collapsed = forceOpen ? false : (hasActive ? false : collapsedState);
+  // Sections start open and can always be collapsed, including the one holding the current page.
+  const collapsed = forceOpen ? false : collapsedState;
 
   return (
     <div style={{ marginBottom: "0.25rem" }}>
