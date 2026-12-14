@@ -79,6 +79,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     OWASP_HUNTING_MCP_MODEL_DIR=/data/models \
     OWASP_HUNTING_OFFLINE=1
 
+# Apply Debian security updates published since the base image was built, so the image does not
+# ship known-fixed vulnerabilities. The package lists are removed afterwards.
+RUN apt-get update \
+ && apt-get -y --no-install-recommends upgrade \
+ && rm -rf /var/lib/apt/lists/*
+
 # Fixed UID/GID so volume ownership is predictable across hosts. No login shell, no home secrets.
 RUN groupadd --system --gid 10001 app \
  && useradd --system --uid 10001 --gid app --home-dir /home/app --create-home --shell /usr/sbin/nologin app \
