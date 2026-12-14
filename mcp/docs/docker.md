@@ -31,7 +31,7 @@ Pass build metadata if you want the labels to be meaningful:
 
 ```bash
 docker build -t owasp-hunting:local \
-  --build-arg VERSION=1.0.4 \
+  --build-arg VERSION=1.0.5 \
   --build-arg REVISION="$(git rev-parse HEAD)" \
   --build-arg CREATED="$(date -u +%Y-%m-%dT%H:%M:%SZ)" .
 ```

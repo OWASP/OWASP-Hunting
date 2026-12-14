@@ -31,7 +31,7 @@ uv sync --locked --extra neural     # optional: ONNX Runtime and tokenizers
 ```bash
 cd OWASP-Hunting/mcp
 uv build
-pip install dist/owasp_hunting-1.0.4-py3-none-any.whl
+pip install dist/owasp_hunting-1.0.5-py3-none-any.whl
 ```
 
 ## Build the index
