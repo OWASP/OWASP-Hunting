@@ -501,6 +501,39 @@ a.footer-link { display: inline-flex; align-items: center; gap: 0.25rem; min-hei
   border-left: 2px solid var(--color-accent);
 }
 
+/* MCP docs: content rises in section by section. Reduced motion is handled below. */
+@keyframes mcp-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes mcp-sweep {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+.mcp-animated > * {
+  opacity: 0;
+  animation: mcp-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: 0.45s;
+}
+.mcp-animated > *:nth-child(1) { animation-delay: 0s; }
+.mcp-animated > *:nth-child(2) { animation-delay: 0.07s; }
+.mcp-animated > *:nth-child(3) { animation-delay: 0.14s; }
+.mcp-animated > *:nth-child(4) { animation-delay: 0.21s; }
+.mcp-animated > *:nth-child(5) { animation-delay: 0.28s; }
+.mcp-animated > *:nth-child(6) { animation-delay: 0.35s; }
+.mcp-animated > *:nth-child(n+7) { animation-delay: 0.4s; }
+.mcp-animated h1::after {
+  content: "";
+  display: block;
+  width: 3.5rem;
+  height: 3px;
+  margin-top: 0.6rem;
+  border-radius: 2px;
+  background: var(--color-accent);
+  transform-origin: left;
+  animation: mcp-sweep 0.7s 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

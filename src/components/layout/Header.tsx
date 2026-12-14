@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useEffect, useCallback } from "react";
 import { Search } from "@/components/ui/Search";
-import { HEADER_NAV, SITE_CONFIG } from "@/lib/navigation";
+import { HEADER_NAV, SITE_CONFIG, activeHeaderHref } from "@/lib/navigation";
 import { Menu, X } from "lucide-react";
 import { GithubIcon } from "@/components/ui/GithubIcon";
 import { OwaspIcon } from "@/components/ui/OwaspIcon";
@@ -154,7 +154,7 @@ export function Header() {
             className="hidden-mobile"
           >
             {HEADER_NAV.map((item) => {
-              const active = pathname === item.href || pathname.startsWith(item.href + "/");
+              const active = activeHeaderHref(pathname) === item.href;
               return (
                 <Link
                   key={item.href}
@@ -314,7 +314,7 @@ export function Header() {
           >
             <nav aria-label="Mobile navigation">
               {HEADER_NAV.map((item) => {
-                const active = pathname === item.href || pathname.startsWith(item.href + "/");
+                const active = activeHeaderHref(pathname) === item.href;
                 return (
                   <Link
                     key={item.href}

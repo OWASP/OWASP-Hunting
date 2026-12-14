@@ -57,4 +57,12 @@ export const HEADER_NAV: NavItem[] = [
   { title: "Payloads", href: "/payloads" },
   { title: "Contributing", href: "/contributing" },
   { title: "About", href: "/about" },
+  { title: "MCP", href: "/docs/mcp" },
 ];
+
+/** The most specific header link for a path, so /docs/mcp and /docs/mcp-* highlight "MCP" and not "Docs". */
+export function activeHeaderHref(pathname: string): string | undefined {
+  const path = pathname.length > 1 ? pathname.replace(/\/$/, "") : pathname;
+  return HEADER_NAV.filter((item) => path === item.href || path.startsWith(item.href + "/") || path.startsWith(item.href + "-"))
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
+}
