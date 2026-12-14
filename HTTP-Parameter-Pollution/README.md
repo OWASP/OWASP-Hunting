@@ -47,6 +47,78 @@ Find the framework and its duplicate-parameter rule (PHP takes the last, ASP.NET
 ## Payloads
 See `http-parameter-pollution-payloads.txt`. Lines are query, body or URL fragments; apply them to a parameter that your target accepts.
 
+## Local Parameter Cardinality Check
+
+Before testing which value wins in a parser chain, confirm the baseline: each parameter has a documented cardinality and the handler enforces it. The script below starts a demo `/search` handler on `127.0.0.1`. `page` is single-valued: exactly one positive integer, and a repeated `page` is rejected as ambiguous instead of picking the first or last value. `tag` is documented as multi-valued and keeps every value in request order. It uses only the Python standard library.
+
+```python
+import http.client
+import http.server
+import json
+import threading
+from urllib.parse import parse_qs, urlsplit
+
+SINGLE, MULTI = {"page"}, {"tag"}  # documented cardinality of /search parameters
+
+
+class Search(http.server.BaseHTTPRequestHandler):
+    def reply(self, status, payload):
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(json.dumps(payload).encode())
+
+    def do_GET(self):
+        url = urlsplit(self.path)
+        params = parse_qs(url.query, keep_blank_values=True)  # every value, in order
+        if url.path != "/search" or set(params) - SINGLE - MULTI:
+            return self.reply(400, {"error": "unknown path or parameter"})
+        pages = params.get("page", [])
+        if len(pages) != 1:
+            return self.reply(400, {"error": f"page must be sent exactly once, got {len(pages)}"})
+        if not pages[0].isdigit() or int(pages[0]) < 1:
+            return self.reply(400, {"error": "page must be a positive integer"})
+        self.reply(200, {"page": int(pages[0]), "tags": params.get("tag", [])})
+
+    def log_message(self, *args):
+        pass
+
+
+server = http.server.HTTPServer(("127.0.0.1", 0), Search)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+
+
+def get(query):
+    conn = http.client.HTTPConnection("127.0.0.1", server.server_port)
+    conn.request("GET", "/search?" + query)
+    resp = conn.getresponse()
+    return resp.status, json.loads(resp.read())
+
+
+CASES = [  # query -> expected (status, body)
+    ("page=2", (200, {"page": 2, "tags": []})),
+    ("page=1&tag=red&tag=blue&tag=green", (200, {"page": 1, "tags": ["red", "blue", "green"]})),
+    ("tag=blue&page=1&tag=red", (200, {"page": 1, "tags": ["blue", "red"]})),
+    ("page=1&page=2", (400, {"error": "page must be sent exactly once, got 2"})),
+]
+for query, expected in CASES:
+    got = get(query)
+    assert got == expected, (query, got)
+    print(f"{query:<36} {got[0]} {json.dumps(got[1])}")
+server.shutdown()
+```
+
+A passing run prints the following and exits with status 0:
+
+```text
+page=2                               200 {"page": 2, "tags": []}
+page=1&tag=red&tag=blue&tag=green    200 {"page": 1, "tags": ["red", "blue", "green"]}
+tag=blue&page=1&tag=red              200 {"page": 1, "tags": ["blue", "red"]}
+page=1&page=2                        400 {"error": "page must be sent exactly once, got 2"}
+```
+
+Any other result raises an `AssertionError`, for example if `page=1&page=2` returns 200 because the handler takes the last value. To check your own endpoint, send the same four queries and compare each layer that parses them (proxy or WAF, framework and handler): every layer should agree on the accepted value of `page` and the order of `tag`, or reject the request.
+
 ## References
 - [OWASP WSTG: Testing for HTTP Parameter Pollution](https://owasp.org/www-project-web-security-testing-guide/)
 - [PortSwigger: Server-side parameter pollution](https://portswigger.net/web-security/api-testing/server-side-parameter-pollution)
