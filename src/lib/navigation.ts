@@ -38,6 +38,18 @@ export const DOCS_NAV: NavSection[] = [
       { title: "Repository Structure", href: "/docs/repository-structure" },
     ],
   },
+  {
+    title: "MCP Server",
+    items: [
+      { title: "Overview", href: "/docs/mcp" },
+      { title: "Installation", href: "/docs/mcp-installation" },
+      { title: "Connect an AI Agent", href: "/docs/mcp-clients" },
+      { title: "Tools Reference", href: "/docs/mcp-tools" },
+      { title: "Configuration", href: "/docs/mcp-configuration" },
+      { title: "Security Model", href: "/docs/mcp-security" },
+      { title: "Troubleshooting", href: "/docs/mcp-troubleshooting" },
+    ],
+  },
 ];
 
 export const HEADER_NAV: NavItem[] = [
