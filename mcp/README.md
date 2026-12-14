@@ -106,6 +106,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the quality gates, test layout and pu
 |---|---|
 | [Installation](docs/installation.md) | PyPI, `uv`, local builds, client setup |
 | [Connecting clients](docs/clients.md) | Claude Code, Codex, OpenCode, Claude Desktop, Cursor, VS Code, MCP Inspector |
+| [Docker](docs/docker.md) | Build and run the container image; publishing to GHCR |
 | [Configuration](docs/configuration.md) | Settings, environment variables, neural and offline options |
 | [Tools](docs/tools.md) | Tool, resource and prompt reference |
 | [Architecture](docs/architecture.md) | Components, index lifecycle, retrieval pipeline |
