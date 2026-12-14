@@ -102,6 +102,7 @@ export function Footer() {
               { href: "/docs/usage", label: "Usage" },
               { href: "/docs/methodology", label: "Methodology" },
               { href: "/docs/repository-structure", label: "Repository Structure" },
+              { href: "/docs/mcp", label: "MCP Server" },
             ].map((item) => (
               <li key={item.href}>
                 <Link

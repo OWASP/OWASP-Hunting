@@ -52,7 +52,7 @@ export default async function DocPage({ params }: PageProps) {
             { label: page.title },
           ]}
         />
-        <div className="prose">
+        <div className={page.group === "mcp" ? "prose mcp-animated" : "prose"}>
           <h1>{page.title}</h1>
           <p style={{ fontSize: "1.0625rem", color: "var(--color-ink-secondary)", margin: "0 0 2rem" }}>
             {page.description}

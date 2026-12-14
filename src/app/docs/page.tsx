@@ -2,17 +2,20 @@ import { GithubIcon } from "@/components/ui/GithubIcon";
 import Link from "next/link";
 import { DocsLayout } from "@/components/layout/DocsLayout";
 import { DOCS_NAV, SITE_CONFIG } from "@/lib/navigation";
-import { DOC_PAGES } from "@/lib/docs-data";
+import { DOC_PAGES, type DocPage } from "@/lib/docs-data";
 import { Callout } from "@/components/ui/Callout";
 import { BookOpen } from "lucide-react";
 import { HeadingAnchor } from "@/components/ui/HeadingAnchor";
 
 export const metadata = {
   title: "Documentation",
-  description: "OWASP Hunting documentation: getting started, installation, usage, and methodology.",
+  description: "OWASP Hunting documentation: getting started, installation, usage, methodology, and the MCP server for AI agents.",
 };
 
 export default function DocsIndexPage() {
+  const corePages = DOC_PAGES.filter((page) => page.group !== "mcp");
+  const mcpPages = DOC_PAGES.filter((page) => page.group === "mcp");
+
   return (
     <DocsLayout navSections={DOCS_NAV}>
       <div className="prose">
@@ -100,39 +103,22 @@ export default function DocsIndexPage() {
           Get Started
           <HeadingAnchor id="get-started" text="Get Started" />
         </h2>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
-            gap: "1rem",
-            margin: "1.25rem 0",
-          }}
-        >
-          {DOC_PAGES.map((page) => (
-            <Link
-              key={page.slug}
-              href={`/docs/${page.slug}`}
-              className="card-link"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                padding: "1rem 1.125rem",
-                backgroundColor: "var(--color-surface)",
-                border: "1px solid var(--color-line)",
-                borderRadius: "7px",
-                textDecoration: "none",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                <BookOpen size={15} style={{ color: "var(--color-accent)" }} aria-hidden />
-                <span style={{ fontSize: "0.875rem", fontWeight: 500, color: "var(--color-ink)" }}>
-                  {page.title}
-                </span>
-              </div>
-            </Link>
-          ))}
-        </div>
+        <DocCardGrid pages={corePages} />
+
+        <h2 id="mcp-server">
+          MCP Server
+          <HeadingAnchor id="mcp-server" text="MCP Server" />
+        </h2>
+        <p>
+          Search the collection from your AI agent. The OWASP Hunting MCP server is a local,
+          read-only{" "}
+          <a href="https://modelcontextprotocol.io/" target="_blank" rel="noopener noreferrer">
+            Model Context Protocol
+          </a>{" "}
+          server that returns source-attributed results from this repository. It works with Claude
+          Code, Codex, OpenCode and other MCP clients.
+        </p>
+        <DocCardGrid pages={mcpPages} />
 
         <h2 id="payload-categories">
           Payload Categories
@@ -164,5 +150,43 @@ export default function DocsIndexPage() {
         </Link>
       </div>
     </DocsLayout>
+  );
+}
+
+function DocCardGrid({ pages }: { pages: DocPage[] }) {
+  return (
+    <div
+      style={{
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
+        gap: "1rem",
+        margin: "1.25rem 0",
+      }}
+    >
+      {pages.map((page) => (
+        <Link
+          key={page.slug}
+          href={`/docs/${page.slug}`}
+          className="card-link"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            padding: "1rem 1.125rem",
+            backgroundColor: "var(--color-surface)",
+            border: "1px solid var(--color-line)",
+            borderRadius: "7px",
+            textDecoration: "none",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+            <BookOpen size={15} style={{ color: "var(--color-accent)" }} aria-hidden />
+            <span style={{ fontSize: "0.875rem", fontWeight: 500, color: "var(--color-ink)" }}>
+              {page.title}
+            </span>
+          </div>
+        </Link>
+      ))}
+    </div>
   );
 }
