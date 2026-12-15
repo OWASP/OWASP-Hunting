@@ -103,3 +103,4 @@ Any other result raises an `AssertionError`, for example if an unregistered host
 - [OWASP Mobile Application Security Testing Guide](https://mas.owasp.org/MASTG/)
 - [OWASP MASVS](https://mas.owasp.org/MASVS/)
 - [Android developers: App Links](https://developer.android.com/training/app-links)
+- [OWASP Mobile Application Security Cheat Sheet: Deep Link Security](https://cheatsheetseries.owasp.org/cheatsheets/Mobile_Application_Security_Cheat_Sheet.html#deep-link-security)
