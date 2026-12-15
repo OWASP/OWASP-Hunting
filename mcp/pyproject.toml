@@ -1,6 +1,6 @@
 [project]
 name = "owasp-hunting"
-version = "1.0.4"
+version = "1.0.5"
 description = "Intelligent Security Retrieval for AI Agents: an MCP server over the OWASP Hunting repository."
 readme = "README.md"
 requires-python = ">=3.11"

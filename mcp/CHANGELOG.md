@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.0.5
+
+Adds a container image, new remediation content and local-check examples for the corpus the server searches, and updated project links. The retrieval code is unchanged from 1.0.4.
+
+### Added
+- Container image (`mcp/Dockerfile`) with a gated publish workflow for `ghcr.io/owasp/owasp-hunting`, and a Docker guide (`docs/docker.md`).
+- Remediation sections in 54 category READMEs. `get_remediation_guidance` reads these sections, so it now returns guidance for more categories after you rebuild the index.
+- Local-check examples in 11 category READMEs, so readers can verify a control on their own machine.
+- A PyPI version badge in the repository README.
+- An `mcp` pull request label that applies to changes under `mcp/` and the MCP workflows.
+
+### Changed
+- The PyPI project link now points to the OWASP project page, https://owasp.org/projects/hunting.
+- Rebuild the index after upgrading (`owasp-hunting-mcp index build`) so the new corpus content is searchable.
+
+### Contributors
+Thank you to everyone who contributed to this release (GitHub handles, by merged pull requests):
+- @rahulsjha (33)
+- @WadekarPrashant (30)
+- @0x5t4l1n (3)
+- @rajverrr (1)
+- @rksharma-owg (1)
+
 ## 1.0.4
 
 Corrects the PyPI listing and documentation for 1.0.3. The retrieval code is unchanged from 1.0.3 except where listed below.
