@@ -3,7 +3,7 @@
 Run from the mcp/ directory before tagging a release:
 
     python scripts/check_release.py            # check consistency
-    python scripts/check_release.py --tag mcp-v1.0.4   # also check the tag
+    python scripts/check_release.py --tag mcp-v1.0.5   # also check the tag
 
 Exit code 0 means the release metadata is consistent; 1 lists every mismatch.
 """
@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("--tag", help="release tag to compare, for example mcp-v1.0.4")
+    parser.add_argument("--tag", help="release tag to compare, for example mcp-v1.0.5")
     args = parser.parse_args(argv)
 
     with (ROOT / "pyproject.toml").open("rb") as fh:
