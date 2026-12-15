@@ -61,3 +61,9 @@ See `nosql-injection-payloads.txt` for a comprehensive list of NoSQL injection p
 - Elasticsearch injection
 - Authentication bypass techniques
 - Data extraction methods
+
+## References
+- [OWASP Top 10:2021 A03:2021 Injection](https://top10.owasp.org/2021/A03_2021-Injection/)
+- [OWASP Web Security Testing Guide WSTG-INJT-02: Testing for NoSQL Injection](https://wstg.owasp.org/latest/11-Injection/02-NoSQL_Injection/)
+- [CWE-943: Improper Neutralization of Special Elements in Data Query Logic](https://cwe.mitre.org/data/definitions/943.html)
+- [OWASP Injection Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Injection_Prevention_Cheat_Sheet.html)
