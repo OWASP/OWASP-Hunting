@@ -44,6 +44,76 @@ Identify an operation that must happen at most once and has a visible counter or
 ## Payloads
 See `race-conditions-payloads.txt` for concurrent-request commands, tool scripts and scenario fixtures. Replace endpoints and parameters with the target's.
 
+## Local Idempotency Check
+
+Before testing limit overruns, confirm the baseline: a create operation that carries an idempotency key runs once, even when the same request arrives twice at the same moment. The script below starts a demo reservation service on `127.0.0.1` that takes an `Idempotency-Key` header and keeps a synthetic reservation counter in memory. It sends two identical requests in parallel, released together by a barrier, and checks that both get the same reservation identifier and that the counter went up once. A short delay between the key lookup and the insert widens the race window, as a slow database would. It uses only the Python standard library.
+
+```python
+import http.client
+import http.server
+import json
+import threading
+import time
+
+state = {"counter": 0, "by_key": {}}  # idempotency key -> reservation id, held only in this process
+lock = threading.Lock()
+
+
+class Reservations(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        key = self.headers.get("Idempotency-Key")
+        if self.path != "/reservations" or not key:
+            self.send_error(400)
+            return
+        with lock:  # the lookup and the insert happen as one step
+            if key not in state["by_key"]:
+                time.sleep(0.05)  # widen the race window
+                state["counter"] += 1
+                state["by_key"][key] = f"rsv-{state['counter']:04d}"
+            reservation_id = state["by_key"][key]
+        body = json.dumps({"reservation_id": reservation_id}).encode()
+        self.send_response(200)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Reservations)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+barrier, results = threading.Barrier(2), []
+
+
+def reserve(key):
+    conn = http.client.HTTPConnection("127.0.0.1", server.server_port)
+    barrier.wait()  # both requests leave together
+    conn.request("POST", "/reservations", body="{}", headers={"Idempotency-Key": key})
+    results.append(json.loads(conn.getresponse().read())["reservation_id"])
+
+
+threads = [threading.Thread(target=reserve, args=("demo-key-0001",)) for _ in range(2)]
+for thread in threads:
+    thread.start()
+for thread in threads:
+    thread.join()
+server.shutdown()
+assert len(set(results)) == 1, f"identical requests got different reservations: {results}"
+assert state["counter"] == 1, f"counter went up {state['counter']} times"
+print("reservation ids:", results)
+print("counter:", state["counter"])
+```
+
+A passing run prints the following and exits with status 0:
+
+```text
+reservation ids: ['rsv-0001', 'rsv-0001']
+counter: 1
+```
+
+Any other result raises an `AssertionError`. Remove the `with lock:` line (and dedent its block) and both requests pass the lookup before either inserts, so they get two reservations and the counter goes up twice. To check your own service, send two identical requests with the same idempotency key from a local test account, released together as above, and compare the returned identifiers and the stored count.
+
 ## References
 - [PortSwigger: Race conditions](https://portswigger.net/web-security/race-conditions)
 - [OWASP WSTG: Testing for Race Conditions](https://owasp.org/www-project-web-security-testing-guide/)
