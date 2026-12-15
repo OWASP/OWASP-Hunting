@@ -86,4 +86,4 @@ See `type-juggling-payloads.txt` for PHP and JavaScript juggling inputs and magi
 - [PHP manual: Type Comparison Tables](https://www.php.net/manual/en/types.comparisons.php)
 - [OWASP WSTG: Testing for Weak Password Policy and Authentication](https://owasp.org/www-project-web-security-testing-guide/)
 - [CWE-1025: Comparison Using Wrong Factors](https://cwe.mitre.org/data/definitions/1025.html)
-- [OWASP WSTG-ATHN-04: Testing for Bypassing Authentication Schema](https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/04-Authentication_Testing/04-Testing_for_Bypassing_Authentication_Schema)
+- [OWASP WSTG-ATHN-04: Testing for Bypassing Authentication Schema](https://wstg.owasp.org/v4.2/4-Web_Application_Security_Testing/04-Authentication_Testing/04-Testing_for_Bypassing_Authentication_Schema/)
