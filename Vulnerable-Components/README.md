@@ -78,3 +78,8 @@ See `vulnerable-components-list.txt` for a list of commonly vulnerable component
 
 ## Additional Payloads
 See `cve-reference-list.txt` for A CVE-keyed list (about 100 entries) of widely exploited component flaws across Java, JavaScript, Python, PHP, servers, appliances and media libraries, with affected versions and a safe detection hint. Triage leads only; confirm against the vendor advisory.
+
+## References
+- [OWASP Top 10:2021 A06:2021 Vulnerable and Outdated Components](https://top10.owasp.org/A06_2021-Vulnerable_and_Outdated_Components/)
+- [CWE-1104: Use of Unmaintained Third Party Components](https://cwe.mitre.org/data/definitions/1104.html)
+- [CWE-1395: Dependency on Vulnerable Third-Party Component](https://cwe.mitre.org/data/definitions/1395.html)
