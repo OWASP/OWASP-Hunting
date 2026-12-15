@@ -51,5 +51,12 @@ Send crafted JSON/query parameters containing `__proto__`, `constructor`, and `p
 
 **Related OWASP cheat sheets:** [Prototype Pollution Prevention](https://cheatsheetseries.owasp.org/cheatsheets/Prototype_Pollution_Prevention_Cheat_Sheet.html) and [Mass Assignment](https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet.html). See also [PortSwigger: Preventing prototype pollution vulnerabilities](https://portswigger.net/web-security/prototype-pollution/preventing) and the Node.js [`--disable-proto`](https://nodejs.org/api/cli.html#--disable-protomode) option.
 
+## References
+- [OWASP Top 10:2021 A08:2021 Software and Data Integrity Failures](https://owasp.org/Top10/2021/A08_2021-Software_and_Data_Integrity_Failures/)
+- [OWASP Web Security Testing Guide WSTG-INJT-15: Prototype Pollution](https://wstg.owasp.org/latest/11-Injection/15-Prototype_Pollution/)
+- [CWE-1321: Improperly Controlled Modification of Object Prototype Attributes ('Prototype Pollution')](https://cwe.mitre.org/data/definitions/1321.html)
+- [CWE-915: Improperly Controlled Modification of Dynamically-Determined Object Attributes](https://cwe.mitre.org/data/definitions/915.html)
+- [OWASP Prototype Pollution Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Prototype_Pollution_Prevention_Cheat_Sheet.html)
+
 ## Payloads
 See `prototype-pollution-payloads.txt` for a comprehensive list of prototype pollution payloads.
