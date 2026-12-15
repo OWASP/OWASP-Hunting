@@ -62,6 +62,69 @@ Keep batching to two operations and depth tests to the small examples provided. 
 ## Payloads
 See `graphql-security-payloads.txt` for JSON HTTP bodies and subscription messages. Examples use application-specific fields and require the matching lab schema. They are independent records, not a single JSON file.
 
+## Local Variable Validation Check
+
+Before testing authorization or batching, confirm the baseline: variables are validated against the operation's declared types before any resolver runs. The script below uses a toy product schema and one read-only query with a required `Int!` variable. A GraphQL server library is not part of the standard library, so the script implements the variable coercion step from the GraphQL specification (CoerceVariableValues, Int input coercion) and counts resolver calls. Error messages follow the wording used by graphql-js. It uses only the Python standard library and synthetic data.
+
+```python
+import json
+
+SCHEMA = "type Product { id: Int!  name: String! }  type Query { product(id: Int!): Product }"
+QUERY = "query GetProduct($id: Int!) { product(id: $id) { id name } }"
+VARIABLE_TYPES = {"id": "Int!"}  # the variable definitions of QUERY
+PRODUCTS = {1: {"id": 1, "name": "Demo mug"}}  # synthetic data
+resolver_calls = []
+
+
+def resolve_product(product_id):
+    resolver_calls.append(product_id)
+    return PRODUCTS.get(product_id)
+
+
+def coerce_variables(variables):
+    errors = []
+    for name, type_name in VARIABLE_TYPES.items():
+        if name not in variables or variables[name] is None:
+            errors.append(f'Variable "${name}" of required type "{type_name}" was not provided.')
+            continue
+        value = variables[name]  # Int: a whole number in the signed 32-bit range, not a boolean
+        if isinstance(value, bool) or not isinstance(value, int) or not -2**31 <= value < 2**31:
+            errors.append(f'Variable "${name}" got invalid value {json.dumps(value)}; '
+                          f'Int cannot represent non-integer value: {json.dumps(value)}')
+    return errors
+
+
+def execute(variables):
+    errors = coerce_variables(variables)
+    if errors:  # validation failed: no resolver runs
+        return {"errors": [{"message": message} for message in errors]}
+    return {"data": {"product": resolve_product(variables["id"])}}
+
+
+CASES = [("integer", {"id": 1}, "data"), ("missing", {}, "errors"),
+         ("string", {"id": "1"}, "errors"), ("float", {"id": 1.5}, "errors"), ("boolean", {"id": True}, "errors")]
+for label, variables, expected in CASES:
+    result = execute(variables)
+    assert list(result) == [expected], (label, result)
+    detail = result["data"]["product"] if expected == "data" else result["errors"][0]["message"]
+    print(f"{label:<8} {json.dumps(variables):<14} {expected:<7} {detail}")
+assert resolver_calls == [1], f"resolver ran {len(resolver_calls)} times: {resolver_calls}"
+print("resolver ran once, for the valid variable only")
+```
+
+A passing run prints the following and exits with status 0:
+
+```text
+integer  {"id": 1}      data    {'id': 1, 'name': 'Demo mug'}
+missing  {}             errors  Variable "$id" of required type "Int!" was not provided.
+string   {"id": "1"}    errors  Variable "$id" got invalid value "1"; Int cannot represent non-integer value: "1"
+float    {"id": 1.5}    errors  Variable "$id" got invalid value 1.5; Int cannot represent non-integer value: 1.5
+boolean  {"id": true}   errors  Variable "$id" got invalid value true; Int cannot represent non-integer value: true
+resolver ran once, for the valid variable only
+```
+
+Any other result raises an `AssertionError`, for example if `"1"` is converted to `1` or the resolver runs before validation fails. To check your own server, send `QUERY` with the same five `variables` objects to a local instance and confirm that the invalid ones return errors without `data.product` and without reaching the resolver (a log line or breakpoint in the resolver shows this).
+
 ## References
 - [OWASP GraphQL Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html)
 - [GraphQL Specification](https://spec.graphql.org/)
