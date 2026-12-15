@@ -66,7 +66,6 @@ See `subdomain-takeover-payloads.txt` for fingerprints, DNS checks and proof-of-
 
 ## References
 - [OWASP WSTG-CONF-10: Test for Subdomain Takeover](https://wstg.owasp.org/v4.2/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/10-Test_for_Subdomain_Takeover/)
-- [CWE-284: Improper Access Control](https://cwe.mitre.org/data/definitions/284.html)
 - [OWASP WSTG: Test for Subdomain Takeover](https://owasp.org/www-project-web-security-testing-guide/)
 - [can-i-take-over-xyz (community fingerprint list)](https://github.com/EdOverflow/can-i-take-over-xyz)
 - [MDN: CNAME and DNS](https://developer.mozilla.org/en-US/docs/Glossary/CNAME)
