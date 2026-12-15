@@ -106,6 +106,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the quality gates, test layout and pu
 |---|---|
 | [Installation](docs/installation.md) | PyPI, `uv`, local builds, client setup |
 | [Connecting clients](docs/clients.md) | Claude Code, Codex, OpenCode, Claude Desktop, Cursor, VS Code, MCP Inspector |
+| [Docker](docs/docker.md) | Build and run the container image; publishing to GHCR |
 | [Configuration](docs/configuration.md) | Settings, environment variables, neural and offline options |
 | [Tools](docs/tools.md) | Tool, resource and prompt reference |
 | [Architecture](docs/architecture.md) | Components, index lifecycle, retrieval pipeline |
@@ -117,7 +118,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the quality gates, test layout and pu
 
 ## Project status
 
-Version 1.0.4 corrects the package description and documentation shipped with 1.0.3, which the PyPI page still displays. Linux and macOS have not yet been benchmarked.
+Version 1.0.5 adds a container image, new remediation content and local-check examples for the corpus, and the OWASP project homepage link. Linux and macOS have not yet been benchmarked.
 
 ## License
 

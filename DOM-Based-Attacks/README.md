@@ -55,6 +55,44 @@ Find sources and sinks with browser developer tools, the DOM Invader extension o
 ## Payloads
 See `dom-based-payloads.txt`. Each section names the source, sink or technique. Match the payload to the context.
 
+## Local Text Rendering Check
+
+Before testing DOM sinks, confirm the baseline: text written through a DOM text API keeps its exact content and never becomes markup. The script below renders three ordinary strings, one with an ampersand and one with accented characters, into `<p>` elements with `createTextNode`, the same DOM Level 1 call a browser uses for `textContent`. It checks that each element holds exactly the original string as a single text node and has no child elements. It uses only the Python standard library (`xml.dom.minidom`).
+
+```python
+from xml.dom.minidom import getDOMImplementation
+
+FIXTURES = ["Order summary", "Fish & Chips", "Café crème brûlée"]  # synthetic strings
+
+doc = getDOMImplementation().createDocument(None, "body", None)
+
+
+def render(text):
+    p = doc.createElement("p")
+    p.appendChild(doc.createTextNode(text))  # text API: the string is never parsed as markup
+    doc.documentElement.appendChild(p)
+    return p
+
+
+for text in FIXTURES:
+    p = render(text)
+    content = "".join(node.data for node in p.childNodes if node.nodeType == node.TEXT_NODE)
+    assert content == text, f"text changed: {content!r} != {text!r}"
+    elements = [node.tagName for node in p.childNodes if node.nodeType == node.ELEMENT_NODE]
+    assert not elements, f"{text!r} produced child elements {elements}"
+    print(f"{text!r:<22} text OK, child elements: 0, serialized: {p.toxml()}")
+```
+
+A passing run prints the following and exits with status 0. The ampersand is escaped only when the element is serialized; the text itself is unchanged:
+
+```text
+'Order summary'        text OK, child elements: 0, serialized: <p>Order summary</p>
+'Fish & Chips'         text OK, child elements: 0, serialized: <p>Fish &amp; Chips</p>
+'Café crème brûlée'    text OK, child elements: 0, serialized: <p>Café crème brûlée</p>
+```
+
+Any other result raises an `AssertionError`, for example if `render` builds markup from the string and adds a child element, or if the text is re-encoded on the way in. To run the same check in a browser, open the developer console on a local page and, for each fixture, set `p.textContent = text`, then confirm `p.textContent === text` and `p.children.length === 0`.
+
 ## References
 - [OWASP DOM based XSS Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.html)
 - [PortSwigger: DOM-based vulnerabilities](https://portswigger.net/web-security/dom-based)
