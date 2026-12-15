@@ -50,6 +50,7 @@ For XPath, send a single quote or double quote and look for parser errors. Then 
 See `xpath-xslt-payloads.txt`. Replace `oast.example.test` with a controlled host.
 
 ## References
+- [OWASP Top 10:2021 A03:2021 Injection](https://owasp.org/Top10/A03_2021-Injection/)
 - [OWASP: XPath Injection](https://owasp.org/www-community/attacks/XPATH_Injection)
 - [OWASP WSTG: Testing for XPath Injection](https://owasp.org/www-project-web-security-testing-guide/)
 - [W3C XPath 3.1](https://www.w3.org/TR/xpath-31/)
