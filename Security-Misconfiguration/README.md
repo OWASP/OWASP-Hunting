@@ -71,3 +71,9 @@ Test for common misconfigurations, default credentials, exposed configuration fi
 
 ## Payloads
 See `default-credentials-payloads.txt` and `misconfiguration-paths-payloads.txt` for comprehensive lists of security misconfiguration tests.
+
+## References
+- [OWASP Top 10:2021 A05:2021 Security Misconfiguration](https://top10.owasp.org/2021/A05_2021-Security_Misconfiguration/)
+- [OWASP Web Security Testing Guide WSTG-CONF-02: Test Application Platform Configuration](https://wstg.owasp.org/latest/06-Configuration_and_Deployment_Management/02-Application_Platform_Configuration/)
+- [CWE-16: Configuration](https://cwe.mitre.org/data/definitions/16.html)
+- [OWASP HTTP Headers Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html)
