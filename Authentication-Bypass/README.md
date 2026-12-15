@@ -50,3 +50,11 @@ For comprehensive password reset vulnerability testing, see the **[Password Rese
 
 ## Payloads
 See `auth-bypass-payloads.txt` for a comprehensive list of authentication bypass payloads and techniques.
+
+## References
+- [OWASP Top 10:2021 A07:2021 Identification and Authentication Failures](https://top10.owasp.org/2021/A07_2021-Identification_and_Authentication_Failures/)
+- [OWASP Web Security Testing Guide WSTG-ATHN-03: Testing for Bypassing Authentication Schema](https://wstg.owasp.org/latest/08-Authentication/03-Bypassing_Authentication_Schema/)
+- [CWE-287: Improper Authentication](https://cwe.mitre.org/data/definitions/287.html)
+- [CWE-288: Authentication Bypass Using an Alternate Path or Channel](https://cwe.mitre.org/data/definitions/288.html)
+- [CWE-306: Missing Authentication for Critical Functionality](https://cwe.mitre.org/data/definitions/306.html)
+- [OWASP Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)
