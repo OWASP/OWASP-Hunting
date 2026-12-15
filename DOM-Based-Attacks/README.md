@@ -97,3 +97,4 @@ Any other result raises an `AssertionError`, for example if `render` builds mark
 - [OWASP DOM based XSS Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.html)
 - [PortSwigger: DOM-based vulnerabilities](https://portswigger.net/web-security/dom-based)
 - [MDN: Window.postMessage()](https://developer.mozilla.org/en-US/docs/Web/API/Window/postMessage)
+- [OWASP Top 10:2021 A03 Injection](https://owasp.org/Top10/2021/A03_2021-Injection/)
