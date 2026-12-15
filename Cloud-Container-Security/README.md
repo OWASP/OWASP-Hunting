@@ -128,6 +128,9 @@ root override   : uid 0
 Any other result raises an `AssertionError`, for example `configured user is '', expected 'app'` if the `USER app` line is removed from the Dockerfile, in which case the container runs as root. The last line is a negative control: it shows that the check can tell root from the configured user. To check your own image, replace `IMAGE` with its tag, skip the build step, and compare `docker image inspect --format '{{.Config.User}}'` and `docker run --rm <image> id -u` with the values you expect. For a Kubernetes workload, compare the pod's `securityContext.runAsUser` with the output of `id -u` inside the container.
 
 ## References
+- [OWASP Top 10:2021 A05:2021 Security Misconfiguration](https://owasp.org/Top10/A05_2021-Security_Misconfiguration/)
+- [CWE-16: Configuration](https://cwe.mitre.org/data/definitions/16.html)
+- [CWE-269: Improper Privilege Management](https://cwe.mitre.org/data/definitions/269.html)
 - [OWASP Cloud-Native Application Security Top 10](https://owasp.org/www-project-cloud-native-application-security-top-10/)
 - [OWASP Docker Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html)
 - [OWASP Kubernetes Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Kubernetes_Security_Cheat_Sheet.html)
