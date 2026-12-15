@@ -169,5 +169,6 @@ logout OK: the old session id now gets 401
 Any other result raises an `AssertionError` naming the check that failed, for example a cookie issued with `SameSite=None`, or a logout that clears the browser cookie but leaves the session valid on the server. To check your own configuration, change `EXPECTED` and the `Set-Cookie` line to match it. The demo server speaks plain HTTP, so `Secure` is checked as a header attribute here; confirm in a browser that the real application only sends the cookie over HTTPS.
 
 ## References
+- [OWASP Top 10:2021 A07:2021 Identification and Authentication Failures](https://owasp.org/Top10/A07_2021-Identification_and_Authentication_Failures/)
 - [OWASP Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
 - [OWASP OAuth2 Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/OAuth2_Cheat_Sheet.html)
