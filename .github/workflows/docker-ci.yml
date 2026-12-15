@@ -1,0 +1,123 @@
+name: docker-ci
+
+# Builds and tests the MCP container image. Never pushes to any registry and requests no
+# package-write permission.
+
+on:
+  pull_request:
+    paths:
+      - "mcp/**"
+      - ".github/workflows/docker-ci.yml"
+  push:
+    branches: [main]
+    paths:
+      - "mcp/**"
+      - ".github/workflows/docker-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image:
+    name: build, test and scan (linux/amd64)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mcp
+    steps:
+      - name: Check out
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Install uv and dependencies
+        run: |
+          pip install "uv==0.13.13"
+          uv sync --locked
+
+      - name: Verify the package version matches the pyproject version
+        run: |
+          PKG_VERSION="$(uv run python -c 'import tomllib;print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')"
+          INIT_VERSION="$(uv run python -c 'import owasp_hunting_mcp as m;print(m.__version__)')"
+          echo "pyproject=$PKG_VERSION package=$INIT_VERSION"
+          test "$PKG_VERSION" = "$INIT_VERSION"
+          echo "PKG_VERSION=$PKG_VERSION" >> "$GITHUB_ENV"
+
+      - name: Record the build time
+        id: built
+        run: echo "created=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Build the image (not pushed)
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: mcp
+          file: mcp/Dockerfile
+          load: true
+          push: false
+          tags: owasp-hunting:ci
+          build-args: |
+            VERSION=${{ env.PKG_VERSION }}
+            REVISION=${{ github.sha }}
+            CREATED=${{ steps.built.outputs.created }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Confirm the image reports the package version
+        run: |
+          docker run --rm owasp-hunting:ci --version | grep -F "$PKG_VERSION"
+          docker image inspect owasp-hunting:ci --format '{{json .Config.Labels}}' | python3 -m json.tool
+
+      - name: Run the container test suite
+        env:
+          OWASP_HUNTING_IMAGE: owasp-hunting:ci
+        run: uv run pytest tests/compatibility/test_container.py -v
+
+      - name: Run the full test suite
+        run: uv run pytest --cov --cov-fail-under=90
+
+      - name: Image size and layers
+        run: |
+          docker image inspect owasp-hunting:ci --format 'compressed-size-bytes={{.Size}}'
+          docker history owasp-hunting:ci --format '{{.Size}}	{{.CreatedBy}}' | head -40 | tee image-history.txt
+
+      - name: Scan the image for vulnerabilities (Trivy)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: owasp-hunting:ci
+          format: sarif
+          output: trivy-image.sarif
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Generate a software bill of materials (SPDX)
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0
+        with:
+          image: owasp-hunting:ci
+          format: spdx-json
+          output-file: sbom.spdx.json
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: docker-ci-reports
+          if-no-files-found: ignore
+          path: |
+            trivy-image.sarif
+            sbom.spdx.json
+            mcp/image-history.txt
