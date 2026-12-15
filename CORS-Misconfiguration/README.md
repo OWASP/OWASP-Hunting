@@ -62,3 +62,8 @@ Cross-Origin Resource Sharing (CORS) misconfiguration occurs when a web applicat
 
 ## Payloads
 See `cors-misconfiguration-payloads.txt` for a comprehensive list of CORS misconfiguration test payloads.
+
+- OWASP Top 10 [A05:2021 – Security Misconfiguration](https://owasp.org/Top10/A05_2021-Security_Misconfiguration/)
+- [CWE-942: Permissive Cross-domain Security Policy with Untrusted Domains](https://cwe.mitre.org/data/definitions/942.html)
+
+
