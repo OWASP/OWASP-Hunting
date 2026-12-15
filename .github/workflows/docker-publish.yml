@@ -1,0 +1,175 @@
+name: docker-publish
+
+# Publishes the MCP container image to GitHub Container Registry (ghcr.io/owasp/owasp-hunting).
+#
+# OWASP has authorized publishing to this namespace from this workflow with GITHUB_TOKEN. Do not push
+# to ghcr.io/owasp/owasp-hunting from anywhere else before the first workflow publish, or the package
+# will not be linked to the repository.
+#
+# DISABLED BY DEFAULT. Every publishing job requires all of the following:
+#   1. Manual dispatch (this workflow has no automatic trigger).
+#   2. The repository variable ENABLE_GHCR_PUBLISH set to 'true' by a repository administrator,
+#      after OWASP has authorized publication under the organization namespace.
+#   3. The typed confirmation PUBLISH-GHCR.
+#   4. The repository OWASP/OWASP-Hunting, and a release tag v<major>.<minor>.<patch>[-pre].
+#
+# Pull requests and forks never reach these jobs: they cannot dispatch this workflow.
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type PUBLISH-GHCR to confirm publication"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docker-publish
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: publication gate
+    runs-on: ubuntu-latest
+    if: github.repository == 'OWASP/OWASP-Hunting'
+    outputs:
+      allowed: ${{ steps.check.outputs.allowed }}
+    steps:
+      - id: check
+        env:
+          ENABLED: ${{ vars.ENABLE_GHCR_PUBLISH }}
+          CONFIRM: ${{ inputs.confirm }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          allowed=true
+          if [ "$ENABLED" != "true" ]; then
+            echo "::notice::Publishing is disabled (ENABLE_GHCR_PUBLISH is not 'true')."
+            allowed=false
+          fi
+          if [ "$CONFIRM" != "PUBLISH-GHCR" ]; then
+            echo "::error::Confirmation text does not match."
+            allowed=false
+          fi
+          if [ "$REF_TYPE" != "tag" ] || ! echo "$REF_NAME" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+            echo "::error::Publishing must run from a release tag (vMAJOR.MINOR.PATCH[-pre])."
+            allowed=false
+          fi
+          echo "allowed=$allowed" >> "$GITHUB_OUTPUT"
+
+  publish:
+    name: build, test, scan and publish
+    needs: gate
+    if: needs.gate.outputs.allowed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # Protected environment: configure required reviewers and tag protection on release tags.
+    environment: release
+    permissions:
+      contents: read
+      packages: write
+    defaults:
+      run:
+        working-directory: mcp
+    steps:
+      - name: Check out the release tag
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify the tag matches the package version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          pip install "uv==0.13.13"
+          uv sync --locked
+          PKG_VERSION="$(uv run python -c 'import tomllib;print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')"
+          test "v$PKG_VERSION" = "$TAG" || test "$PKG_VERSION" = "$TAG" || { echo "::error::tag $TAG does not match package version $PKG_VERSION"; exit 1; }
+          echo "PKG_VERSION=$PKG_VERSION" >> "$GITHUB_ENV"
+
+      - name: Run the test suite
+        run: uv run pytest --cov --cov-fail-under=90
+
+      - name: Record the build time
+        id: built
+        run: echo "created=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up QEMU (arm64 build)
+        uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build amd64 locally and scan before anything is pushed
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: mcp
+          file: mcp/Dockerfile
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: owasp-hunting:prescan
+          build-args: |
+            VERSION=${{ env.PKG_VERSION }}
+            REVISION=${{ github.sha }}
+            CREATED=${{ steps.built.outputs.created }}
+
+      - name: Scan the local image (Trivy) - gate before publishing
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: owasp-hunting:prescan
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Image metadata
+        id: meta
+        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
+        with:
+          images: ghcr.io/owasp/owasp-hunting
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}},enable=${{ !contains(github.ref_name, '-') }}
+            type=raw,value=latest,enable=${{ !contains(github.ref_name, '-') }}
+          labels: |
+            org.opencontainers.image.title=OWASP Hunting MCP
+            org.opencontainers.image.source=https://github.com/OWASP/OWASP-Hunting
+            org.opencontainers.image.licenses=MIT
+
+      - name: Build and push (amd64 and arm64, with provenance and SBOM)
+        id: push
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: mcp
+          file: mcp/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VERSION=${{ env.PKG_VERSION }}
+            REVISION=${{ github.sha }}
+            CREATED=${{ steps.built.outputs.created }}
+          provenance: mode=max
+          sbom: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Record the digest
+        run: echo "::notice::Published digest ${{ steps.push.outputs.digest }}"
