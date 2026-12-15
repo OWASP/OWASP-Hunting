@@ -129,8 +129,7 @@ Any other result raises an `AssertionError`, for example `configured user is '',
 
 ## References
 - [OWASP Top 10:2021 A05:2021 Security Misconfiguration](https://owasp.org/Top10/A05_2021-Security_Misconfiguration/)
-- [CWE-16: Configuration](https://cwe.mitre.org/data/definitions/16.html)
-- [CWE-269: Improper Privilege Management](https://cwe.mitre.org/data/definitions/269.html)
+- [CWE-250: Execution with Unnecessary Privileges](https://cwe.mitre.org/data/definitions/250.html)
 - [OWASP Cloud-Native Application Security Top 10](https://owasp.org/www-project-cloud-native-application-security-top-10/)
 - [OWASP Docker Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html)
 - [OWASP Kubernetes Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Kubernetes_Security_Cheat_Sheet.html)
