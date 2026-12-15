@@ -1,0 +1,60 @@
+# Build context for mcp/Dockerfile. Only what the build stage needs is copied; everything else stays out.
+
+# Version control and local tooling
+.git
+.github
+.venv
+venv
+.idea
+.vscode
+scratchpad
+
+# Python caches and build output
+**/__pycache__
+**/*.pyc
+**/*.pyo
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+htmlcov
+dist
+build
+*.egg-info
+
+# Test, benchmark and evaluation material (not needed to build the package)
+tests
+benchmarks
+evaluation
+examples
+docs
+CHANGELOG.md
+CONTRIBUTING.md
+SECURITY.md
+
+# Secrets and credentials: never send these to the daemon
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*.kdbx
+mycred.env
+my-key.asc
+
+# Model and index artifacts (provisioned or built on the host, never baked into the image)
+/models
+/index
+/cache
+*.onnx
+*.npy
+*.sqlite
+*.sqlite-journal
+
+# Operating system and editor noise
+.DS_Store
+Thumbs.db
+node_modules
