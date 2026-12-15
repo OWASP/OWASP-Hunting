@@ -69,6 +69,64 @@ Test only accounts, clusters and buckets you own or are authorised to assess. St
 ## Payloads
 See `cloud-container-payloads.txt` for read-only enumeration commands, exposure checks, metadata endpoints and indicators of risky configuration.
 
+## Local Container Runtime Identity Check
+
+Before testing container breakout preconditions, confirm the baseline: the service runs as its configured non-root user, and that user can read the service's working directory. The script below builds a small project-owned sample image from a Dockerfile it passes on stdin, so no build context is sent. The image creates a non-root user `app` (UID 10001), sets it with `USER`, and holds one synthetic file in `/srv/app`. The script then records the configured user, the effective user ID, the working directory and the file content, and removes the image. It needs a local Docker engine and the Python standard library. It starts nothing that listens on a port and mounts nothing from the host. The base image `alpine:3.20` is pulled on first use.
+
+```python
+import subprocess
+
+IMAGE = "owasp-hunting-identity-check:local"
+DOCKERFILE = """\
+FROM alpine:3.20
+RUN addgroup -g 10001 -S app && adduser -u 10001 -S -G app app \\
+ && mkdir /srv/app && echo "synthetic fixture" > /srv/app/fixture.txt \\
+ && chown -R app:app /srv/app
+USER app
+WORKDIR /srv/app
+CMD ["cat", "fixture.txt"]
+"""  # project-owned sample image, built from stdin so no build context is sent
+
+
+def docker(*args, stdin=None):
+    done = subprocess.run(["docker", *args], input=stdin, capture_output=True, text=True, check=True)
+    return done.stdout.strip()
+
+
+try:
+    docker("build", "--quiet", "--tag", IMAGE, "-", stdin=DOCKERFILE)
+    configured = docker("image", "inspect", "--format", "{{.Config.User}}", IMAGE)
+    uid = docker("run", "--rm", IMAGE, "id", "-u")
+    workdir = docker("run", "--rm", IMAGE, "pwd")
+    fixture = docker("run", "--rm", IMAGE)  # runs the default command: cat fixture.txt
+    override = docker("run", "--rm", "--user", "root", IMAGE, "id", "-u")  # negative control
+finally:
+    subprocess.run(["docker", "rmi", "--force", IMAGE], capture_output=True)
+
+print(f"configured user : {configured}")
+print(f"effective uid   : {uid}")
+print(f"working dir     : {workdir}")
+print(f"fixture content : {fixture}")
+print(f"root override   : uid {override}")
+assert configured == "app", f"configured user is {configured!r}, expected 'app'"
+assert uid == "10001", f"service runs as uid {uid}, expected 10001"
+assert workdir == "/srv/app", f"working directory is {workdir}"
+assert fixture == "synthetic fixture", f"fixture unreadable: {fixture!r}"
+assert override == "0", "negative control failed: --user root did not give uid 0"
+```
+
+A passing run prints the following and exits with status 0:
+
+```text
+configured user : app
+effective uid   : 10001
+working dir     : /srv/app
+fixture content : synthetic fixture
+root override   : uid 0
+```
+
+Any other result raises an `AssertionError`, for example `configured user is '', expected 'app'` if the `USER app` line is removed from the Dockerfile, in which case the container runs as root. The last line is a negative control: it shows that the check can tell root from the configured user. To check your own image, replace `IMAGE` with its tag, skip the build step, and compare `docker image inspect --format '{{.Config.User}}'` and `docker run --rm <image> id -u` with the values you expect. For a Kubernetes workload, compare the pod's `securityContext.runAsUser` with the output of `id -u` inside the container.
+
 ## References
 - [OWASP Cloud-Native Application Security Top 10](https://owasp.org/www-project-cloud-native-application-security-top-10/)
 - [OWASP Docker Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Docker_Security_Cheat_Sheet.html)
