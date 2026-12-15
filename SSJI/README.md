@@ -532,6 +532,8 @@ Object.freeze(global);
 ```
 
 ## References
+- [OWASP Top 10:2021 A03:2021 Injection](https://owasp.org/Top10/A03_2021-Injection/)
+- [OWASP Injection Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Injection_Prevention_Cheat_Sheet.html)
 
 - [OWASP - Code Injection](https://owasp.org/www-community/attacks/Code_Injection)
 - [Node.js Security Best Practices](https://nodejs.org/learn/getting-started/security-best-practices)

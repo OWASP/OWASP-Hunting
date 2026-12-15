@@ -57,3 +57,6 @@ See `deserialization-payloads.txt` for a comprehensive list of deserialization a
 
 ## Additional Payloads
 See `additional-library-payloads.txt` for Inert detection probes and library-specific forms for Java (URLDNS, XStream, SnakeYAML, Jackson, Fastjson, Hessian, XMLDecoder), .NET (Json.NET, ViewState), PHP (phpggc, Phar), Python, Ruby and Node.js, plus format signatures. Prefer the DNS-only probes first.
+
+## References
+- [OWASP Top 10:2021 A08 Software and Data Integrity Failures](https://owasp.org/Top10/A08_2021-Software_and_Data_Integrity_Failures/)
