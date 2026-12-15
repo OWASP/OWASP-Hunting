@@ -122,3 +122,6 @@ Any other result raises an `AssertionError`, for example if metadata without `en
 ## References
 - [OWASP SAML Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/SAML_Security_Cheat_Sheet.html)
 - [OASIS SAML 2.0 Specifications](https://docs.oasis-open.org/security/saml/v2.0/)
+- [OWASP Top 10:2021 A07 Identification and Authentication Failures](https://owasp.org/Top10/2021/A07_2021-Identification_and_Authentication_Failures/)
+- [CWE-347: Improper Verification of Cryptographic Signature](https://cwe.mitre.org/data/definitions/347.html)
+- [CWE-294: Authentication Bypass by Capture-replay](https://cwe.mitre.org/data/definitions/294.html)
