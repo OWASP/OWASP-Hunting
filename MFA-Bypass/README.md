@@ -64,6 +64,120 @@ Use two accounts you own. Log in with the password only and record which endpoin
 ## Payloads
 See `mfa-bypass-payloads.txt` for parameter variants, response edits, state and endpoint tests, race fixtures and recovery-flow checks. Replace endpoint names and parameter names with the target's.
 
+## Local MFA Enrollment State Check
+
+Before testing bypasses, confirm the baseline: a session counts as verified only after the second factor is checked, enrolling a factor does not verify the session, and sign-out clears the verified state. The script below starts a demo login on `127.0.0.1` with a synthetic `demo` account and a mocked second-factor provider (an in-memory enrollment set and one fixed placeholder code). It logs in, enrolls, verifies, signs out and logs in again, and checks `/account` after each step. It uses only the Python standard library and keeps sessions in memory.
+
+```python
+import http.client
+import http.cookies
+import http.server
+import secrets
+import threading
+
+COOKIE = "session_lab"
+DEMO_USER, DEMO_PASSWORD = "demo", "demo-only-password"  # synthetic test account
+sessions = {}  # session id -> {"user": ..., "mfa_verified": bool}, held only in this process
+
+
+MOCK_CODE = "000000"  # placeholder accepted by the mocked provider, not a real one-time code
+enrolled = set()  # mocked second-factor provider: users with an enrolled factor
+
+
+class Lab(http.server.BaseHTTPRequestHandler):
+    def state(self):
+        jar = http.cookies.SimpleCookie(self.headers.get("Cookie", ""))
+        sid = jar[COOKIE].value if COOKIE in jar else None
+        return sid, sessions.get(sid)
+
+    def reply(self, status, body, cookie=None):
+        self.send_response(status)
+        if cookie:
+            self.send_header("Set-Cookie", cookie)
+        self.end_headers()
+        self.wfile.write(body.encode())
+
+    def do_POST(self):
+        body = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode()
+        sid, state = self.state()
+        if self.path == "/login":
+            if body != f"{DEMO_USER}:{DEMO_PASSWORD}":
+                return self.reply(401, "bad login")
+            sid = secrets.token_urlsafe(16)
+            sessions[sid] = {"user": DEMO_USER, "mfa_verified": False}
+            return self.reply(200, "password ok", f"{COOKIE}={sid}; Path=/; HttpOnly; SameSite=Lax")
+        if state is None:
+            return self.reply(401, "no session")
+        if self.path == "/mfa/enroll":
+            enrolled.add(state["user"])  # enrollment only: the session stays unverified
+            return self.reply(200, "enrolled")
+        if self.path == "/mfa/verify":
+            if state["user"] not in enrolled or body != MOCK_CODE:
+                return self.reply(401, "wrong code")
+            state["mfa_verified"] = True
+            return self.reply(200, "verified")
+        if self.path == "/logout":
+            sessions.pop(sid, None)  # drops the session and its verified state on the server
+            return self.reply(200, "bye", f"{COOKIE}=; Path=/; Max-Age=0")
+        self.reply(404, "")
+
+    def do_GET(self):  # /account needs a session that passed the second factor
+        _, state = self.state()
+        if state is None:
+            return self.reply(401, "no session")
+        self.reply(200, state["user"]) if state["mfa_verified"] else self.reply(403, "mfa required")
+
+    def log_message(self, *args):
+        pass
+
+
+server = http.server.HTTPServer(("127.0.0.1", 0), Lab)
+threading.Thread(target=server.serve_forever, daemon=True).start()
+
+
+def call(method, path, body="", sid=None):
+    conn = http.client.HTTPConnection("127.0.0.1", server.server_port)
+    conn.request(method, path, body=body, headers={"Cookie": f"{COOKIE}={sid}"} if sid else {})
+    resp = conn.getresponse()
+    return resp.status, resp.getheader("Set-Cookie"), resp.read().decode()
+
+
+def login():
+    status, set_cookie, _ = call("POST", "/login", f"{DEMO_USER}:{DEMO_PASSWORD}")
+    assert status == 200, status
+    return http.cookies.SimpleCookie(set_cookie)[COOKIE].value
+
+
+def account(sid, expected, step):
+    status = call("GET", "/account", sid=sid)[0]
+    assert status == expected, f"{step}: /account returned {status}, expected {expected}"
+    print(f"{step:<28} /account -> {status}")
+
+
+sid = login()
+account(sid, 403, "password only")
+call("POST", "/mfa/enroll", sid=sid)
+account(sid, 403, "after enrollment")
+assert call("POST", "/mfa/verify", MOCK_CODE, sid=sid)[0] == 200
+account(sid, 200, "after verification")
+call("POST", "/logout", sid=sid)
+account(sid, 401, "old session after sign-out")
+account(login(), 403, "new login")
+server.shutdown()
+```
+
+A passing run prints the following and exits with status 0:
+
+```text
+password only                /account -> 403
+after enrollment             /account -> 403
+after verification           /account -> 200
+old session after sign-out   /account -> 401
+new login                    /account -> 403
+```
+
+Any other result raises an `AssertionError` naming the step, for example if `/mfa/enroll` sets `mfa_verified`, or if `/logout` only clears the browser cookie and the old session id still reaches `/account`. To check your own application, run the same sequence with a test account and a test factor: request a protected page after each step and compare the status codes with the run above.
+
 ## References
 - [OWASP Multifactor Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html)
 - [OWASP WSTG: Testing Multi-Factor Authentication](https://owasp.org/www-project-web-security-testing-guide/)
