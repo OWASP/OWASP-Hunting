@@ -96,7 +96,7 @@ def test_cli_runs_as_a_module_with_version() -> None:
         timeout=60,
     )
     assert proc.returncode == 0
-    assert "1.0.4" in proc.stdout
+    assert "1.0.5" in proc.stdout
 
 
 def test_neural_extra_is_optional() -> None:
