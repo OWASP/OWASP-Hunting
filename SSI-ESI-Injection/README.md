@@ -41,6 +41,7 @@ Inject a harmless directive such as `<!--#echo var="DATE_LOCAL" -->` and `<esi:i
 See `ssi-esi-payloads.txt`. Replace `oast.example.test` with a controlled host.
 
 ## References
+- [OWASP Top 10:2021 A03:2021 Injection](https://owasp.org/Top10/A03_2021-Injection/)
 - [OWASP: Server-Side Includes (SSI) Injection](https://owasp.org/www-community/attacks/Server-Side_Includes_(SSI)_Injection)
 - [Apache mod_include](https://httpd.apache.org/docs/current/mod/mod_include.html)
 - [W3C ESI Language Specification 1.0](https://www.w3.org/TR/esi-lang/)
