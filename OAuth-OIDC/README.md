@@ -170,6 +170,8 @@ stale state (> 300 s): 400 invalid_state, no user in session
 Any other result raises an `AssertionError`, for example if the same `state` works twice or if a callback without `state` signs the user in. To check your own client, replay a completed callback URL, remove `state` from a fresh one, and wait past the state lifetime, then confirm the session has no signed-in user after each.
 
 ## References
+- [OWASP Top 10:2021 A07:2021 Identification and Authentication Failures](https://owasp.org/Top10/A07_2021-Identification_and_Authentication_Failures/)
+- [CWE-287: Improper Authentication](https://cwe.mitre.org/data/definitions/287.html)
 - [OWASP OAuth2 Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/OAuth2_Cheat_Sheet.html)
 - [OAuth 2.0 Security Best Current Practice, RFC 9700](https://www.rfc-editor.org/rfc/rfc9700)
 - [OpenID Connect Core](https://openid.net/specs/openid-connect-core-1_0.html)
