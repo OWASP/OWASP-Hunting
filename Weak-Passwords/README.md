@@ -57,3 +57,6 @@ See `weak-passwords-payloads.txt` for a comprehensive list of common weak passwo
 
 ## Additional Payloads
 See `weak-passwords-extended.txt` for About 390 additional common passwords, keyboard walks, service defaults, season/month patterns, leet mutations and company-name templates for password-policy and brute-force resistance tests.
+
+## References
+- [OWASP Top 10:2021 A07:2021 Identification and Authentication Failures](https://top10.owasp.org/A07_2021-Identification_and_Authentication_Failures/)
