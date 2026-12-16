@@ -189,5 +189,6 @@ server state after both: [('lab-room', 'synthetic hello')]
 Any other result raises an `AssertionError`, for example if the invalid message is acknowledged or is stored before validation. To check your own server, send the same two messages over an authenticated test connection and compare the replies and the stored state.
 
 ## References
+- [OWASP WSTG-CLNT-10: Testing WebSockets](https://wstg.owasp.org/v4.2/4-Web_Application_Security_Testing/11-Client-side_Testing/10-Testing_WebSockets/)
 - [OWASP WebSocket Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html)
 - [WebSocket Protocol, RFC 6455](https://www.rfc-editor.org/rfc/rfc6455)
