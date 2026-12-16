@@ -58,9 +58,9 @@ There is no universal CSV sanitization that is safe for every spreadsheet progra
 - Test exports in the spreadsheet applications your users actually use, and re-open the file after saving it, because behavior differs between applications and after a save
 - Review every feature that generates downloadable CSV files, not only the obvious ones
 
-**Related references:** [OWASP: CSV Injection](https://owasp.org/www-community/attacks/CSV_Injection) and [CWE-1236: Improper Neutralization of Formula Elements in a CSV File](https://cwe.mitre.org/data/definitions/1236.html).
+**Related references:** [OWASP: CSV Injection](https://owasp.org/www-community/attacks/CSV_Injection) and [CWE-1236: Improper Neutralization of Formula Elements in a CSV File](https://cwe.mitre.org/data/definitions/1236.html), and OWASP Top 10 [A03:2021 – Injection](https://owasp.org/Top10/A03_2021-Injection/).
 
-- OWASP Top 10 [A03:2021 – Injection](https://owasp.org/Top10/A03_2021-Injection/)
+
 
 ## Payloads
 See `csv-injection-payloads.txt` for a comprehensive list of CSV injection payloads covering:
