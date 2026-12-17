@@ -83,6 +83,7 @@ See `mcp-tool-poisoning-payloads.txt` for MCP and tool-surface attacks for lab f
 
 ## References
 
+- [OWASP Top 10 for LLM Applications: LLM01 Prompt Injection](https://genai.owasp.org/llmrisk/llm01-prompt-injection/)
 - [OWASP Top 10:2021 A03 Injection](https://owasp.org/Top10/A03_2021-Injection/)
 - [CWE-1427: Improper Neutralization of Input Used for LLM Prompting](https://cwe.mitre.org/data/definitions/1427.html)
 - [OWASP LLM Prompt Injection Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html)
