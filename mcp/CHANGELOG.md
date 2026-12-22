@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+- `get_security_checklist` now reads numbered steps (`1.`, `1)`) and `+` list items in a category's Testing Approach section. Before, it returned an empty checklist for CORS-Misconfiguration, Cache-Poisoning, HTTP-Request-Smuggling, JWT-Vulnerabilities and SSTI, whose testing steps are numbered.
+
 ## 1.0.5
 
 Adds a container image, new remediation content and local-check examples for the corpus the server searches, and updated project links. The retrieval code is unchanged from 1.0.4.
