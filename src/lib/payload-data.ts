@@ -636,12 +636,15 @@ export const PAYLOAD_PAGES: PayloadPage[] = [
       "File references with predictable names or paths",
       "JSON/XML payloads with user or object identifiers",
       "Cookie or hidden form field values containing IDs",
+      "Nested routes such as /orgs/{org}/projects/{project}, where only the parent may be checked",
     ],
     testingMethodology: [
       "Identify all parameters that reference objects by ID",
       "Change the ID to another user's ID and observe if access is granted",
       "Test with sequential IDs (id=1, id=2, id=3)",
       "Test with another authenticated user's token and your own IDs",
+      "On nested routes, keep your own parent ID and put another user's child ID in the path",
+      "In multi-tenant apps, repeat these tests with accounts in two different tenants",
       "Check for GUIDs or hashed IDs, then test predictability",
     ],
     indicators: [
@@ -659,6 +662,8 @@ export const PAYLOAD_PAGES: PayloadPage[] = [
     references: [
       { title: "OWASP IDOR", url: "https://owasp.org/www-community/attacks/insecure_direct_object_reference" },
       { title: "PortSwigger IDOR", url: "https://portswigger.net/web-security/access-control/idor" },
+      { title: "OWASP IDOR Prevention Cheat Sheet", url: "https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html" },
+      { title: "Tenant Isolation Testing Checklist (Voke Cyber)", url: "https://vokecyber.com/resources/tenant-isolation-testing-checklist/" },
       { title: "OWASP Access Control Cheat Sheet", url: "https://cheatsheetseries.owasp.org/cheatsheets/Access_Control_Cheat_Sheet.html" },
     ],
     upstreamPath: "IDOR",
