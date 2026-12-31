@@ -591,6 +591,7 @@ def add_timing_jitter():
 - [NIST - Side-Channel Attack](https://csrc.nist.gov/glossary/term/side_channel_attack)
 - [Remote Timing Attacks are Practical](https://crypto.stanford.edu/~dabo/papers/ssl-timing.pdf)
 - [Cache-Timing Attacks on AES](https://cr.yp.to/antiforgery/cachetiming-20050414.pdf)
+- [OWASP Top 10:2021 A02:2021 – Cryptographic Failures](https://owasp.org/Top10/A02_2021-Cryptographic_Failures/)
 
 ## Payloads
 

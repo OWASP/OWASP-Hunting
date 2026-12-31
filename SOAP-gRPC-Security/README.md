@@ -116,3 +116,4 @@ Any other result raises an `AssertionError`, for example if a request without `r
 - [OWASP WSTG: Testing Web Services](https://owasp.org/www-project-web-security-testing-guide/)
 - [OWASP Web Service Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Web_Service_Security_Cheat_Sheet.html)
 - [gRPC Authentication Guide](https://grpc.io/docs/guides/auth/)
+- [OWASP Top 10:2021 A01 Broken Access Control](https://owasp.org/Top10/2021/A01_2021-Broken_Access_Control/)

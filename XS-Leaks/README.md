@@ -59,3 +59,4 @@ No single browser header blocks every XS-Leak vector. Apply the isolation polici
 ## References
 - [XS-Leaks Wiki](https://xsleaks.dev/)
 - [OWASP XS Leaks Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/XS_Leaks_Cheat_Sheet.html)
+- [OWASP WSTG-CLNT-16: Cross-Site Leaks](https://wstg.owasp.org/latest/15-Client-side/16-Cross_Site_Leaks/)
