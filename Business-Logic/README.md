@@ -74,3 +74,8 @@ See `business-logic-payloads.txt` for a comprehensive list of business logic tes
 
 ## Additional Payloads
 See `workflow-race-payloads.txt` for idempotency, price/quote/workflow bodies and a bounded two-request local race snippet. Select the section matching the target input context. Use the documented workflow fixtures and compare the resulting order, balance or workflow state after each bounded test.
+
+## References
+- [OWASP Top 10:2021 A04:2021 Insecure Design](https://owasp.org/Top10/A04_2021-Insecure_Design/)
+- [OWASP Web Security Testing Guide WSTG-BUSL-01: Test Business Logic Data Validation](https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/10-Business_Logic_Testing/01-Test_Business_Logic_Data_Validation)
+- [CWE-840: Business Logic Errors](https://cwe.mitre.org/data/definitions/840.html)
