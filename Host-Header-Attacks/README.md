@@ -43,6 +43,8 @@ Use a host you control (an OAST domain) so any outbound link or DNS/HTTP interac
 See `host-header-payloads.txt`. Lines are header fragments or raw request-line fragments for a proxy, not complete requests. Replace `app.example.test` and `oast.example.test` with controlled hosts.
 
 ## References
+- [OWASP WSTG WSTG-INPV-17: Testing for Host Header Injection](https://wstg.owasp.org/v4.2/4-Web_Application_Security_Testing/07-Input_Validation_Testing/17-Testing_for_Host_Header_Injection/)
+- [CWE-644: Improper Neutralization of HTTP Headers for Scripting Syntax](https://cwe.mitre.org/data/definitions/644.html)
 - [PortSwigger: HTTP Host header attacks](https://portswigger.net/web-security/host-header)
 - [OWASP WSTG: Testing for Host Header Injection](https://owasp.org/www-project-web-security-testing-guide/)
 - [RFC 9110: HTTP Semantics, Host and :authority](https://www.rfc-editor.org/rfc/rfc9110.html)
