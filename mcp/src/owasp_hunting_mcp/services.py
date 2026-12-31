@@ -59,6 +59,9 @@ _OWASP = re.compile(
     r"|\bA(?:0[1-9]|10):20(?:17|21)\b"
     r"|\bWSTG-[A-Z]{4}-\d{2}\b"
 )
+# Exact OWASP identifiers. A guide name can run on over them (for example
+# "OWASP Top 10:2021 A03:2021 Injection"), so they are also returned on their own.
+_OWASP_ID = re.compile(r"\bA(?:0[1-9]|10):20(?:17|21)\b|\bWSTG-[A-Z]{4}-\d{2}\b")
 _LINK_TO_CATEGORY = re.compile(
     r"\]\((?:\.\./|\./)?([A-Za-z0-9][A-Za-z0-9._-]*)/README\.md(?:#[^)]*)?\)"
 )
@@ -497,8 +500,12 @@ class HuntingService:
     def _owasp_items(chunk: Chunk) -> list[tuple[str, str, int]]:
         out = []
         for offset, line in enumerate(chunk.text.split("\n")):
+            found: list[str] = []
             for match in _OWASP.finditer(line):
                 label = match.group(0).strip()
+                found.append(label)
+                found.extend(_OWASP_ID.findall(label))
+            for label in dict.fromkeys(found):
                 out.append((label, label, chunk.line_start + offset))
         return out
 
