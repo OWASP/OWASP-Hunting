@@ -47,6 +47,7 @@ Send arithmetic probes first (`${7*7}`, `#{7*7}`, `%{7*7}`, `*{7*7}`) and look f
 See `expression-language-payloads.txt`. Replace `oast.example.test` with a controlled host.
 
 ## References
+- [OWASP Top 10:2021 A03:2021 Injection](https://owasp.org/Top10/A03_2021-Injection/)
 - [OWASP: Expression Language Injection](https://owasp.org/www-community/vulnerabilities/Expression_Language_Injection)
 - [Spring Expression Language reference](https://docs.spring.io/spring-framework/reference/core/expressions.html)
 - [Apache Struts security bulletins](https://cwiki.apache.org/confluence/display/WW/Security+Bulletins)

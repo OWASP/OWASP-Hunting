@@ -47,6 +47,8 @@ Fingerprint the product first (response headers, block pages, cookies, timing). 
 See `waf-bypass-payloads.txt` for fingerprints, transformation fragments and per-class examples. Replace `example.test` hosts and parameters with the target's.
 
 ## References
+- [OWASP ASVS (Application Security Verification Standard)](https://asvs.owasp.org/)
+- [OWASP Top 10:2021 A03:2021 Injection](https://top10.owasp.org/A03_2021-Injection/)
 - [OWASP: Web Application Firewall](https://owasp.org/www-community/Web_Application_Firewall)
 - [OWASP ModSecurity Core Rule Set](https://coreruleset.org/)
 - [OWASP Virtual Patching Best Practices](https://owasp.org/www-community/Virtual_Patching_Best_Practices)

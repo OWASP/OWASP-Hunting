@@ -54,6 +54,7 @@ Find the regex or the feature that uses one. Send increasing input lengths (for 
 See `redos-payloads.txt` for input families that trigger classic vulnerable patterns, and generation commands. Use short lengths and stop at the first clear slowdown.
 
 ## References
+- [OWASP API Security Top 10:2023 API4:2023 Unrestricted Resource Consumption](https://owasp.org/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption/)
 - [OWASP: Regular expression Denial of Service - ReDoS](https://owasp.org/www-community/attacks/Regular_expression_Denial_of_Service_-_ReDoS)
 - [OWASP Cheat Sheet: Denial of Service](https://cheatsheetseries.owasp.org/cheatsheets/Denial_of_Service_Cheat_Sheet.html)
 - [CWE-1333: Inefficient Regular Expression Complexity](https://cwe.mitre.org/data/definitions/1333.html)

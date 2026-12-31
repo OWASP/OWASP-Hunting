@@ -129,3 +129,6 @@ Any other result raises an `AssertionError`, for example if `"1"` is converted t
 - [OWASP GraphQL Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/GraphQL_Cheat_Sheet.html)
 - [GraphQL Specification](https://spec.graphql.org/)
 - [GraphQL over HTTP](https://graphql.github.io/graphql-over-http/draft/)
+- [OWASP WSTG-APIT-01: Testing GraphQL](https://wstg.owasp.org/v4.2/4-Web_Application_Security_Testing/12-API_Testing/01-Testing_GraphQL/)
+- [CWE-862: Missing Authorization](https://cwe.mitre.org/data/definitions/862.html)
+- [CWE-770: Allocation of Resources Without Limits or Throttling](https://cwe.mitre.org/data/definitions/770.html)

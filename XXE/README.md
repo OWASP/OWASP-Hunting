@@ -45,6 +45,7 @@ Start with a benign internal entity (`<!ENTITY t "xxe-marker">`) and confirm tha
 See `xxe-payloads.txt` for entity detection, file read, SSRF, blind and out-of-band, XInclude, file-format and denial-of-service fixtures. Payloads are independent cases. Replace `oast.example.test` and `app.example.test` with systems you control.
 
 ## References
+- [OWASP Top 10:2021 A05:2021 Security Misconfiguration](https://owasp.org/Top10/A05_2021-Security_Misconfiguration/)
 - [OWASP XXE Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/XML_External_Entity_Prevention_Cheat_Sheet.html)
 - [OWASP Web Security Testing Guide: XML Injection](https://owasp.org/www-project-web-security-testing-guide/)
 - [PortSwigger Web Security Academy: XXE](https://portswigger.net/web-security/xxe)
