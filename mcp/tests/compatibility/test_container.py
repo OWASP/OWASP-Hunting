@@ -2,7 +2,8 @@
 
 Static checks run everywhere: they read the Dockerfile and .dockerignore and enforce the security
 and packaging rules. Runtime checks build the image and run it; they are skipped unless a Docker
-daemon is reachable (CI runs them; a bare workstation without Docker skips them).
+daemon that runs Linux containers is reachable. CI runs them on Linux; a workstation without
+Docker, or a daemon in Windows-containers mode such as the GitHub Windows runner, skips them.
 """
 
 from __future__ import annotations
@@ -168,19 +169,25 @@ def test_every_docker_env_name_is_a_real_setting(instructions) -> None:  # type:
 
 
 def _docker_available() -> bool:
+    """True when a Docker daemon is reachable and runs Linux containers.
+
+    The image is Linux-only. A daemon in Windows-containers mode (the default on GitHub's
+    Windows runners) answers ``docker info`` but cannot build it, so it counts as unavailable.
+    """
     if shutil.which("docker") is None:
         return False
     probe = subprocess.run(
-        ["docker", "info", "--format", "{{.ServerVersion}}"],
+        ["docker", "info", "--format", "{{.OSType}}"],
         capture_output=True,
         text=True,
         check=False,
         timeout=60,
     )
-    return probe.returncode == 0
+    return probe.returncode == 0 and probe.stdout.strip() == "linux"
 
 
-docker_only = pytest.mark.skipif(not _docker_available(), reason="no Docker daemon reachable")
+_NO_DOCKER = "no Docker daemon running Linux containers is reachable"
+docker_only = pytest.mark.skipif(not _docker_available(), reason=_NO_DOCKER)
 
 
 def _run(*args: str, timeout: int = 600) -> subprocess.CompletedProcess[str]:
@@ -192,7 +199,7 @@ def _run(*args: str, timeout: int = 600) -> subprocess.CompletedProcess[str]:
 @pytest.fixture(scope="module")
 def built_image() -> str:
     if not _docker_available():
-        pytest.skip("no Docker daemon reachable")
+        pytest.skip(_NO_DOCKER)
     result = _run("build", "-t", IMAGE, str(MCP_ROOT))
     assert result.returncode == 0, result.stderr[-2000:]
     return IMAGE
@@ -263,3 +270,31 @@ def test_image_labels_match_the_package(built_image: str) -> None:
     labels = json.loads(result.stdout)
     assert labels["org.opencontainers.image.source"] == "https://github.com/OWASP/OWASP-Hunting"
     assert labels["org.opencontainers.image.licenses"] == "MIT"
+
+
+@pytest.mark.parametrize(
+    ("returncode", "stdout", "expected"),
+    [
+        (0, "linux\n", True),
+        (0, "windows\n", False),
+        (1, "", False),
+    ],
+)
+def test_docker_available_requires_a_linux_daemon(
+    monkeypatch: pytest.MonkeyPatch, returncode: int, stdout: str, expected: bool
+) -> None:
+    calls: list[list[str]] = []
+
+    def fake_run(args: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+        calls.append(args)
+        return subprocess.CompletedProcess(args, returncode, stdout=stdout, stderr="")
+
+    monkeypatch.setattr(shutil, "which", lambda _name: "/usr/bin/docker")
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    assert _docker_available() is expected
+    assert calls == [["docker", "info", "--format", "{{.OSType}}"]]
+
+
+def test_docker_available_without_the_docker_cli(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(shutil, "which", lambda _name: None)
+    assert _docker_available() is False
