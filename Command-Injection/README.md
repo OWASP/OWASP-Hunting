@@ -44,3 +44,11 @@ See `command-injection-payloads.txt` for a comprehensive list of command injecti
 
 ## Additional Payloads
 See `argument-injection-payloads.txt` for Argument and option injection against fixed commands (curl, wget, tar, rsync, ssh, git, find, media and document tools), environment-variable injection, Shellshock, CGI argument injection and Windows argument quoting. Use when shell metacharacters are blocked but a value still reaches a command line.
+
+## References
+- [OWASP Top 10:2021 A03:2021 Injection](https://top10.owasp.org/2021/A03_2021-Injection/)
+- [OWASP Web Security Testing Guide WSTG-INJT-06: Testing for Command Injection](https://wstg.owasp.org/latest/11-Injection/06-Command_Injection/)
+- [CWE-78: Improper Neutralization of Special Elements used in an OS Command](https://cwe.mitre.org/data/definitions/78.html)
+- [CWE-77: Improper Neutralization of Special Elements used in a Command](https://cwe.mitre.org/data/definitions/77.html)
+- [CWE-88: Improper Neutralization of Argument Delimiters in a Command](https://cwe.mitre.org/data/definitions/88.html)
+- [OWASP OS Command Injection Defense Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html)
