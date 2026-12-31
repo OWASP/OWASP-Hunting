@@ -114,6 +114,7 @@ emitted response has only the valid headers
 Any other result raises an `AssertionError`, for example if the setter accepts a value with CR LF, or if an invalid header reaches the emitted response. The accepted character set follows the RFC 9110 `field-value` grammar without `obs-text`. To check a real framework, call its own header API with the same values and confirm it raises or refuses them before the response is sent.
 
 ## References
+- [OWASP Top 10:2021 A03:2021 Injection](https://owasp.org/Top10/A03_2021-Injection/)
 - [OWASP: CRLF Injection](https://owasp.org/www-community/vulnerabilities/CRLF_Injection)
 - [CWE-93: Improper Neutralization of CRLF Sequences](https://cwe.mitre.org/data/definitions/93.html)
 - [CWE-113: HTTP Response Splitting](https://cwe.mitre.org/data/definitions/113.html)

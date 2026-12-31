@@ -182,3 +182,4 @@ Any other result raises an `AssertionError` naming the step, for example if `/mf
 - [OWASP Multifactor Authentication Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html)
 - [OWASP WSTG: Testing Multi-Factor Authentication](https://owasp.org/www-project-web-security-testing-guide/)
 - [CWE-308: Use of Single-factor Authentication](https://cwe.mitre.org/data/definitions/308.html)
+- [OWASP Top 10:2021 A07 Identification and Authentication Failures](https://owasp.org/Top10/2021/A07_2021-Identification_and_Authentication_Failures/)

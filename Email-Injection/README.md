@@ -70,6 +70,9 @@ print("All three subjects round-tripped exactly once.")
 A passing run prints the success line after verifying that each parsed message has exactly one `Subject` field and its decoded value matches the original, including the quotes and accent. This checks ordinary subject handling.
 
 ## References
+- [OWASP Top 10:2021 A03:2021 Injection](https://owasp.org/Top10/A03_2021-Injection/)
+- [CWE-93: Improper Neutralization of CRLF Sequences ('CRLF Injection')](https://cwe.mitre.org/data/definitions/93.html)
+- [CWE-88: Improper Neutralization of Argument Delimiters in a Command ('Argument Injection')](https://cwe.mitre.org/data/definitions/88.html)
 - [OWASP WSTG: Testing for IMAP/SMTP Injection](https://owasp.org/www-project-web-security-testing-guide/)
 - [RFC 5322: Internet Message Format](https://www.rfc-editor.org/rfc/rfc5322.html)
 - [RFC 3501: IMAP4rev1](https://www.rfc-editor.org/rfc/rfc3501.html)
