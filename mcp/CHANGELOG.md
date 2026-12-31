@@ -4,6 +4,7 @@
 
 ### Fixed
 - `get_security_checklist` now reads numbered steps (`1.`, `1)`) and `+` list items in a category's Testing Approach section. Before, it returned an empty checklist for CORS-Misconfiguration, Cache-Poisoning, HTTP-Request-Smuggling, JWT-Vulnerabilities and SSTI, whose testing steps are numbered.
+- `get_owasp_mapping` now returns exact identifiers (`A03:2021`, `WSTG-INJT-06`) on their own when they are written inside a longer reference such as "OWASP Top 10:2021 A03:2021 Injection". Before, the identifier was only part of the longer label, on 25 lines across the category READMEs.
 
 ## 1.0.5
 
