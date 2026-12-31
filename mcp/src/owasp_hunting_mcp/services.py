@@ -65,7 +65,8 @@ _LINK_TO_CATEGORY = re.compile(
 _REMEDIATION_SECTION = re.compile(
     r"remedia|mitigat|prevent|defen|secure coding|hardening|fix", re.I
 )
-_BULLET = re.compile(r"^\s*[-*]\s+(.+?)\s*$")
+# Unordered ("-", "*", "+") and ordered ("1.", "1)") Markdown list items.
+_BULLET = re.compile(r"^\s*(?:[-*+]|\d{1,3}[.)])\s+(.+?)\s*$")
 _DOC_ID_MAX = 300
 _ID_OK = re.compile(r"^[^\x00-\x1f\x7f]+$")
 _LIST_MAX = 200

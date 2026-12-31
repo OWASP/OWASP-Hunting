@@ -121,3 +121,10 @@ See `file-upload-payloads.txt` for comprehensive payloads including:
 
 ## Additional Payloads
 See `processing-storage-payloads.txt` for filename/MIME variants, archive generators, processing inputs and storage authorization requests. Select the section matching the target input context. Use disposable files and storage fixtures; verify processing results and access controls with the documented test accounts.
+
+## References
+- [OWASP Top 10:2021 A04:2021 Insecure Design](https://top10.owasp.org/2021/A04_2021-Insecure_Design/)
+- [OWASP Web Security Testing Guide WSTG-BUSL-08: Test Upload of Unexpected File Types](https://wstg.owasp.org/latest/14-Business_Logic/08-Upload_of_Unexpected_File_Types/)
+- [OWASP Web Security Testing Guide WSTG-BUSL-09: Test Upload of Malicious Files](https://wstg.owasp.org/latest/14-Business_Logic/09-Upload_of_Malicious_Files/)
+- [CWE-434: Unrestricted Upload of File with Dangerous Type](https://cwe.mitre.org/data/definitions/434.html)
+- [OWASP File Upload Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html)

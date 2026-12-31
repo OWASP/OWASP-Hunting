@@ -79,3 +79,6 @@ In this check:
 
 ## Payloads
 See `xml-injection-payloads.txt` for a comprehensive list of XML injection payloads.
+
+## References
+- [OWASP Top 10:2021 A03:2021 Injection](https://top10.owasp.org/A03_2021-Injection/)
