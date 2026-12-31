@@ -270,3 +270,31 @@ def test_image_labels_match_the_package(built_image: str) -> None:
     labels = json.loads(result.stdout)
     assert labels["org.opencontainers.image.source"] == "https://github.com/OWASP/OWASP-Hunting"
     assert labels["org.opencontainers.image.licenses"] == "MIT"
+
+
+@pytest.mark.parametrize(
+    ("returncode", "stdout", "expected"),
+    [
+        (0, "linux\n", True),
+        (0, "windows\n", False),
+        (1, "", False),
+    ],
+)
+def test_docker_available_requires_a_linux_daemon(
+    monkeypatch: pytest.MonkeyPatch, returncode: int, stdout: str, expected: bool
+) -> None:
+    calls: list[list[str]] = []
+
+    def fake_run(args: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+        calls.append(args)
+        return subprocess.CompletedProcess(args, returncode, stdout=stdout, stderr="")
+
+    monkeypatch.setattr(shutil, "which", lambda _name: "/usr/bin/docker")
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    assert _docker_available() is expected
+    assert calls == [["docker", "info", "--format", "{{.OSType}}"]]
+
+
+def test_docker_available_without_the_docker_cli(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(shutil, "which", lambda _name: None)
+    assert _docker_available() is False
