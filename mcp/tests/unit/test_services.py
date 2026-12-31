@@ -4,6 +4,7 @@ import pytest
 
 from owasp_hunting_mcp.constants import INDEX_SCHEMA_VERSION
 from owasp_hunting_mcp.exceptions import InvalidRequestError, NotFoundError
+from owasp_hunting_mcp.ingestion.parser import Chunk
 from owasp_hunting_mcp.prompts import PROMPTS
 from owasp_hunting_mcp.services import _BULLET, HuntingService, server_version
 
@@ -231,3 +232,50 @@ def test_checklist_items_include_ordered_and_unordered_lists(line: str, item: st
 )
 def test_checklist_ignores_prose_lines(line: str) -> None:
     assert _BULLET.match(line) is None
+
+
+def _readme_chunk(text: str) -> Chunk:
+    return Chunk(
+        doc_id="Example/README.md#references",
+        path="Example/README.md",
+        category="Example",
+        kind="readme",
+        title="Example",
+        section="References",
+        line_start=40,
+        line_end=40 + text.count("\n"),
+        text=text,
+        content_hash="",
+        entry_count=0,
+    )
+
+
+@pytest.mark.parametrize(
+    ("line", "identifiers"),
+    [
+        (
+            "- [OWASP Top 10:2021 A03:2021 Injection](https://owasp.org/Top10/A03_2021-Injection/)",
+            ["OWASP Top 10:2021 A03:2021 Injection", "A03:2021"],
+        ),
+        (
+            "- [OWASP Testing Guide WSTG-INJT-06: Command Injection](https://owasp.org/x)",
+            ["OWASP Testing Guide WSTG-INJT-06: Command Injection", "WSTG-INJT-06"],
+        ),
+        ("- [OWASP Testing Guide v4](https://owasp.org/x)", ["OWASP Testing Guide v4"]),
+        ("See WSTG-INJT-05 for the test case.", ["WSTG-INJT-05"]),
+        ("Mapped to A01:2021 and A01:2021 again.", ["A01:2021"]),
+    ],
+)
+def test_owasp_items_return_exact_ids_on_their_own(line: str, identifiers: list[str]) -> None:
+    items = HuntingService._owasp_items(_readme_chunk(line))
+    assert [identifier for identifier, _, _ in items] == identifiers
+    assert all(line_no == 40 for _, _, line_no in items)
+
+
+def test_owasp_items_keep_line_numbers_per_line() -> None:
+    text = "Intro line.\nSee WSTG-ATHN-04.\n\n- [OWASP Top 10 2021](https://owasp.org/Top10/)"
+    items = HuntingService._owasp_items(_readme_chunk(text))
+    assert [(identifier, line_no) for identifier, _, line_no in items] == [
+        ("WSTG-ATHN-04", 41),
+        ("OWASP Top 10 2021", 43),
+    ]
