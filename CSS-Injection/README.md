@@ -46,6 +46,7 @@ Use browser network logs to verify requests. CSP style-src and img-src, renderin
 See `css-injection-payloads.txt` for independent stylesheet, declaration and HTML-boundary fixtures. Select the section matching the insertion context. The `.example.test` URLs require locally configured DNS and a collector under the tester's control.
 
 ## References
+- [OWASP Top 10:2021 A03:2021 Injection](https://owasp.org/Top10/A03_2021-Injection/)
 - [OWASP Web Security Testing Guide](https://owasp.org/www-project-web-security-testing-guide/)
 - [CSS Syntax Specification](https://www.w3.org/TR/css-syntax-3/)
 - [Content Security Policy Specification](https://www.w3.org/TR/CSP3/)

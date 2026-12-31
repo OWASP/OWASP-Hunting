@@ -613,6 +613,12 @@ Verify Tor network consensus to detect manipulation.
 - [Tor Browser Design](https://2019.www.torproject.org/projects/torbrowser/design/)
 - [Attacks on Tor](https://github.com/Attacks-on-Tor/Attacks-on-Tor)
 
+- [OWASP Top 10:2021 A07:2021 – Identification and Authentication Failures](https://owasp.org/Top10/A07_2021-Identification_and_Authentication_Failures/)
+- [CWE-290: Authentication Bypass by Spoofing](https://cwe.mitre.org/data/definitions/290.html)
+- [CWE-307: Improper Restriction of Excessive Authentication Attempts](https://cwe.mitre.org/data/definitions/307.html)
+- [OWASP User Privacy Protection Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/User_Privacy_Protection_Cheat_Sheet.html)
+- [OWASP Credential Stuffing Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Credential_Stuffing_Prevention_Cheat_Sheet.html)
+
 ## Payloads
 
 See `tor-based-payloads.txt` for a comprehensive list of Tor-related attack payloads and testing techniques.

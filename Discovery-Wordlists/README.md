@@ -46,6 +46,7 @@ Establish a baseline response for a known-missing name, then fuzz with a list an
 See `discovery-wordlists.txt`. Parameters are written as `?name=1` fragments and paths as absolute paths, so the file can be used as a list for ffuf-style tools after removing the leading `?` where the tool adds its own separator.
 
 ## References
+- [OWASP WSTG-INFO-04: Enumerate Applications on Webserver](https://wstg.owasp.org/v4.2/4-Web_Application_Security_Testing/01-Information_Gathering/04-Enumerate_Applications_on_Webserver)
 - [OWASP WSTG: Enumerate Applications on Webserver](https://owasp.org/www-project-web-security-testing-guide/)
 - [ffuf](https://github.com/ffuf/ffuf)
 - [PortSwigger Param Miner](https://portswigger.net/bappstore/17d2949a985c4b7ca092728dba871943)

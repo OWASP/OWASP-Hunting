@@ -125,6 +125,7 @@ To see the policy in a browser, run the script with `--serve` and open `http://1
 Any other result raises an `AssertionError`, for example if `/account` is sent without frame headers. To check your own site, request the pages that must not be framed and compare their headers, then load your own same-origin framing page in a browser.
 
 ## References
+- [OWASP WSTG-CLNT-09: Testing for Clickjacking](https://wstg.owasp.org/v4.2/4-Web_Application_Security_Testing/11-Client-side_Testing/09-Testing_for_Clickjacking/)
 - [OWASP Clickjacking Defense Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Clickjacking_Defense_Cheat_Sheet.html)
 - [MDN: X-Frame-Options](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Frame-Options)
 - [MDN: CSP frame-ancestors](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy/frame-ancestors)
