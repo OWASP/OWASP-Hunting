@@ -100,6 +100,8 @@ jobs:
           image-ref: owasp-hunting:ci
           format: sarif
           output: trivy-image.sarif
+          # Without this, trivy-action drops `severity` for SARIF output and fails on any finding.
+          limit-severities-for-sarif: true
           severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: "1"
