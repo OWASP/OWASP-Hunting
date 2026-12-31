@@ -180,6 +180,9 @@ rec-2 (other team) for the owner of rec-1: 404; unknown token: 401
 Any other result raises an `AssertionError`, for example if the teammate's update is accepted, or if the record is changed before the permission check rejects the update. To check your own API, use synthetic test accounts and records in a local environment, and set the expected statuses to your documented matrix.
 
 ## References
+- [CWE-285: Improper Authorization](https://cwe.mitre.org/data/definitions/285.html)
+- [CWE-863: Incorrect Authorization](https://cwe.mitre.org/data/definitions/863.html)
+- [CWE-639: Authorization Bypass Through User-Controlled Key](https://cwe.mitre.org/data/definitions/639.html)
 - [OWASP API Security Top 10](https://owasp.org/API-Security/editions/2023/en/0x11-t10/)
 - [OWASP Mass Assignment Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet.html)
 - [OWASP Authorization Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html)

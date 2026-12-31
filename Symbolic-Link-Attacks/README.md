@@ -622,6 +622,8 @@ def safe_extract(tar_path, extract_path):
 - [CWE-367: Time-of-check Time-of-use (TOCTOU) Race Condition](https://cwe.mitre.org/data/definitions/367.html)
 - [OWASP - Path Traversal](https://owasp.org/www-community/attacks/Path_Traversal)
 - [Zip Slip Vulnerability](https://snyk.io/research/zip-slip-vulnerability)
+- [OWASP Top 10:2021 A01:2021 – Broken Access Control](https://owasp.org/Top10/A01_2021-Broken_Access_Control/)
+- [OWASP Path Traversal Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Path_Traversal_Prevention_Cheat_Sheet.html)
 
 ## Payloads
 
