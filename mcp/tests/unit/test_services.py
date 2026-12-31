@@ -5,7 +5,7 @@ import pytest
 from owasp_hunting_mcp.constants import INDEX_SCHEMA_VERSION
 from owasp_hunting_mcp.exceptions import InvalidRequestError, NotFoundError
 from owasp_hunting_mcp.prompts import PROMPTS
-from owasp_hunting_mcp.services import HuntingService, server_version
+from owasp_hunting_mcp.services import _BULLET, HuntingService, server_version
 
 
 @pytest.fixture()
@@ -193,3 +193,41 @@ def test_prompts_state_boundaries_and_never_request_secrets(name: str) -> None:
     assert "Do not request, store or echo secrets" in text
     assert "authorized" in text.lower()
     assert "ignore" not in text.lower()
+
+
+@pytest.mark.parametrize(
+    ("line", "item"),
+    [
+        (
+            "- Confirm every query uses bound parameters",
+            "Confirm every query uses bound parameters",
+        ),
+        ("* Encode output by context", "Encode output by context"),
+        ("+ Check the Vary header", "Check the Vary header"),
+        (
+            "1. Send requests with various `Origin` headers",
+            "Send requests with various `Origin` headers",
+        ),
+        (
+            "10. Verify if smuggled requests affect later ones",
+            "Verify if smuggled requests affect later ones",
+        ),
+        ("  2) Test with `alg: none` in header", "Test with `alg: none` in header"),
+    ],
+)
+def test_checklist_items_include_ordered_and_unordered_lists(line: str, item: str) -> None:
+    match = _BULLET.match(line)
+    assert match is not None and match.group(1) == item
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Submit malicious SQL syntax in input fields.",
+        "2026. A year",
+        "-no-space",
+        "1.5 is a number",
+    ],
+)
+def test_checklist_ignores_prose_lines(line: str) -> None:
+    assert _BULLET.match(line) is None
