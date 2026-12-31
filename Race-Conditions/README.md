@@ -118,3 +118,4 @@ Any other result raises an `AssertionError`. Remove the `with lock:` line (and d
 - [PortSwigger: Race conditions](https://portswigger.net/web-security/race-conditions)
 - [OWASP WSTG: Testing for Race Conditions](https://owasp.org/www-project-web-security-testing-guide/)
 - [CWE-362: Concurrent Execution using Shared Resource with Improper Synchronization](https://cwe.mitre.org/data/definitions/362.html)
+- [OWASP WSTG-BUSL-05: Test Number of Times a Function Can Be Used Limits](https://wstg.owasp.org/v4.2/4-Web_Application_Security_Testing/10-Business_Logic_Testing/05-Test_Number_of_Times_a_Function_Can_Be_Used_Limits/)

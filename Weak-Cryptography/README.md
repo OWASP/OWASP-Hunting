@@ -64,3 +64,6 @@ Identify cryptographic implementations and test for weak algorithms, hardcoded s
 
 ## Payloads
 See `weak-crypto-payloads.txt` for a comprehensive list of weak cryptography indicators and test cases.
+
+## References
+- [OWASP Top 10:2021 A02:2021 Cryptographic Failures](https://top10.owasp.org/A02_2021-Cryptographic_Failures/)
