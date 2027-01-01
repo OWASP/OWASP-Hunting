@@ -75,5 +75,7 @@ See `default-credentials-payloads.txt` and `misconfiguration-paths-payloads.txt`
 ## References
 - [OWASP Top 10:2021 A05:2021 Security Misconfiguration](https://top10.owasp.org/2021/A05_2021-Security_Misconfiguration/)
 - [OWASP Web Security Testing Guide WSTG-CONF-02: Test Application Platform Configuration](https://wstg.owasp.org/latest/06-Configuration_and_Deployment_Management/02-Application_Platform_Configuration/)
-- [CWE-16: Configuration](https://cwe.mitre.org/data/definitions/16.html)
+- [CWE-1392: Use of Default Credentials](https://cwe.mitre.org/data/definitions/1392.html)
+- [CWE-209: Generation of Error Message Containing Sensitive Information](https://cwe.mitre.org/data/definitions/209.html)
+- [CWE-548: Exposure of Information Through Directory Listing](https://cwe.mitre.org/data/definitions/548.html)
 - [OWASP HTTP Headers Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html)
