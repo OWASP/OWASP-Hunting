@@ -67,5 +67,3 @@ See `cors-misconfiguration-payloads.txt` for a comprehensive list of CORS miscon
 
 - OWASP Top 10 [A05:2021 – Security Misconfiguration](https://owasp.org/Top10/A05_2021-Security_Misconfiguration/)
 - [CWE-942: Permissive Cross-domain Security Policy with Untrusted Domains](https://cwe.mitre.org/data/definitions/942.html)
-
-
