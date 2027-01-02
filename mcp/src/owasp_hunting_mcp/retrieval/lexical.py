@@ -9,6 +9,7 @@ still caught and reported as an empty result.
 
 from __future__ import annotations
 
+import contextlib
 import re
 import sqlite3
 import threading
@@ -123,16 +124,22 @@ class FTS5Backend(RetrievalBackend):
         uri = path.resolve().as_uri() + "?mode=ro"
         try:
             conn = sqlite3.connect(uri, uri=True, check_same_thread=False)
-            check = conn.execute("PRAGMA quick_check").fetchone()
-            count = conn.execute("SELECT count(*) FROM chunks").fetchone()[0]
+            try:
+                check = conn.execute("PRAGMA quick_check").fetchone()
+                count = conn.execute("SELECT count(*) FROM chunks").fetchone()[0]
+                if check is None or check[0] != "ok":
+                    raise IndexDataError("Lexical index failed the integrity check.")
+                if int(count) != num_docs:
+                    raise IndexDataError("Lexical index does not match the document store.")
+            except BaseException:
+                # A failing close must not replace the original error.
+                with contextlib.suppress(sqlite3.Error):
+                    conn.close()
+                raise
         except sqlite3.Error as exc:
             raise IndexDataError(
                 f"Lexical index could not be opened: {type(exc).__name__}"
             ) from None
-        if check is None or check[0] != "ok":
-            raise IndexDataError("Lexical index failed the integrity check.")
-        if int(count) != num_docs:
-            raise IndexDataError("Lexical index does not match the document store.")
         return cls(conn, num_docs, title_weight, section_weight)
 
     def search(self, query: PreparedQuery, k: int, mask: BoolArray | None) -> BackendHits:
